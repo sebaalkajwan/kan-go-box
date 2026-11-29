@@ -1,9 +1,11 @@
-
+import AboutSection from "../components/AboutSection/AboutSection";
+import ServicesSection from "../components/ServicesSection/ServicesSection";
 
 export default function HomePage() {
   return (
-    <div className="w-full">
-     
-    </div>
+    <main className="w-full">
+      <AboutSection />
+      <ServicesSection />
+    </main>
   );
 }
