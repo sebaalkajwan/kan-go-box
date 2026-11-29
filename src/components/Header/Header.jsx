@@ -13,8 +13,8 @@ export default function Header() {
       dir="rtl"
       className="sticky top-0 z-50 w-full bg-[#FFFFFF] border-b border-gray-100 font-[Cairo]"
     >
-      <div className="max-w-[1440px] mx-auto min-h-[80px] px-4 md:px-10 xl:px-[120px] py-[10px] flex items-center justify-between gap-[10px]">
-        <div className="w-full max-w-[1233px] min-h-[64px] mx-auto flex items-center justify-between gap-[32px]">
+      <div className="max-w-[1440px] mx-auto min-h-[80px] px-4 md:px-10 xl:px-[120px] py-[10px] flex items-center">
+        <div className="w-full max-w-[1233px] min-h-[64px] mx-auto flex items-center justify-between gap-[12px] xl:gap-[16px]">
           <Link
             to="/"
             className="h-[64px] flex items-center shrink-0"
@@ -23,38 +23,36 @@ export default function Header() {
             <img
               src={logo}
               alt="Kan Go Box"
-              className="w-[262px] h-[64px] object-contain"
+              className="w-[200px] xl:w-[262px] h-[64px] object-contain"
             />
           </Link>
 
-          <div className="hidden lg:flex flex-1 items-center justify-between h-[64px] w-[910px] gap-[32px]]">
-            <nav className="flex items-center h-[40px] gap-[32px] ">
-              {NAV_LINKS.map((link) => (
-                <NavLink
-                  key={link.id}
-                  to={link.path}
-                  end={link.path === '/'}
-                  className={({ isActive }) =>
-                    `h-[40px] px-[12px] xl:px-[16px] py-[8px] rounded-[9999px] inline-flex items-center justify-center text-[16px] font-bold leading-[24px] transition-colors whitespace-nowrap ${
-                      isActive
-                        ? 'text-[#0017B2] underline underline-offset-4 decoration-2'
-                        : 'text-[#000000] hover:text-[#2A8FE7]'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-            </nav>
+          <nav className="hidden lg:flex items-center h-[40px] gap-[12px] xl:gap-[24px] me-auto">
+            {NAV_LINKS.map((link) => (
+              <NavLink
+                key={link.id}
+                to={link.path}
+                end={link.path === '/'}
+                className={({ isActive }) =>
+                  `h-[40px] px-[10px] xl:px-[14px] py-[8px] rounded-[9999px] inline-flex items-center justify-center text-[16px] font-bold leading-[24px] transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#0017B2] underline underline-offset-4 decoration-2'
+                      : 'text-[#000000] hover:text-[#2A8FE7]'
+                  }`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
 
-            <div className="flex items-center h-[44px] gap-[12px]  shrink-0">
-              <Button to="/login" variant="accent">
-                تسجيل دخول
-              </Button>
-              <Button to="/register" variant="primary">
-                إنشاء حساب
-              </Button>
-            </div>
+          <div className="hidden lg:flex items-center h-[44px] gap-[12px] shrink-0">
+            <Button to="/login" variant="accent">
+              تسجيل دخول
+            </Button>
+            <Button to="/register" variant="primary">
+              إنشاء حساب
+            </Button>
           </div>
 
           <button
