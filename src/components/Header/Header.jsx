@@ -11,33 +11,33 @@ export default function Header() {
   return (
     <header
       dir="rtl"
-      className="sticky top-0 z-50 w-full bg-[#FFFFFF] border-b border-gray-100 font-[Cairo]"
+      className="sticky top-0 z-50 w-full bg-white border-b border-surface font-sans"
     >
-      <div className="max-w-[1440px] mx-auto min-h-[80px] px-4 md:px-10 xl:px-[120px] py-[10px] flex items-center">
-        <div className="w-full max-w-[1233px] min-h-[64px] mx-auto flex items-center justify-between gap-[12px] xl:gap-[16px]">
+      <div className="max-w-[1440px] mx-auto min-h-[64px] md:min-h-[80px] px-4 md:px-8 lg:px-10 xl:px-[120px] py-3 md:py-[10px] flex items-center">
+        <div className="w-full max-w-[1233px] min-h-[40px] md:min-h-[64px] mx-auto flex items-center justify-between gap-[12px] xl:gap-[16px]">
           <Link
             to="/"
-            className="h-[64px] flex items-center shrink-0"
+            className="h-[50px] md:h-[64px] flex items-center shrink-0"
             onClick={() => setMobileMenuOpen(false)}
           >
             <img
               src={logo}
               alt="Kan Go Box"
-              className="w-[200px] xl:w-[262px] h-[64px] object-contain"
+              className="w-[131px] h-[50px] md:w-[180px] lg:w-[200px] xl:w-[262px] md:h-[64px] object-contain"
             />
           </Link>
 
-          <nav className="hidden lg:flex items-center h-[40px] gap-[12px] xl:gap-[24px] me-auto">
+          <nav className="hidden md:flex items-center h-[40px] gap-[8px] lg:gap-[12px] xl:gap-[24px] me-auto">
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.id}
                 to={link.path}
                 end={link.path === '/'}
                 className={({ isActive }) =>
-                  `h-[40px] px-[10px] xl:px-[14px] py-[8px] rounded-[9999px] inline-flex items-center justify-center text-[16px] font-bold leading-[24px] transition-colors whitespace-nowrap ${
+                  `h-[40px] px-[8px] lg:px-[10px] xl:px-[14px] py-[8px] rounded-[9999px] inline-flex items-center justify-center text-[14px] lg:text-[16px] font-bold leading-[24px] transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'text-[#0017B2] underline underline-offset-4 decoration-2'
-                      : 'text-[#000000] hover:text-[#2A8FE7]'
+                      ? 'text-primary underline underline-offset-4 decoration-2'
+                      : 'text-text-primary hover:text-secondary'
                   }`
                 }
               >
@@ -46,7 +46,7 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="hidden lg:flex items-center h-[44px] gap-[12px] shrink-0">
+          <div className="hidden md:flex items-center h-[44px] gap-[8px] lg:gap-[12px] shrink-0">
             <Button to="/login" variant="accent">
               تسجيل دخول
             </Button>
@@ -58,16 +58,16 @@ export default function Header() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden h-[40px] px-[12px] py-[8px] rounded-[8px] text-[#0017B2] hover:bg-gray-100 inline-flex items-center justify-center"
+            className="md:hidden w-[40px] h-[40px] rounded-[12px] bg-surface border border-[#E2E6F0] text-primary hover:bg-surface/80 inline-flex items-center justify-center shrink-0"
             aria-label="فتح القائمة"
           >
-            {mobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-t border-gray-100 px-6 py-4 space-y-3 shadow-md">
+        <div className="md:hidden bg-white border-t border-surface px-4 py-4 space-y-3 shadow-md">
           <nav className="flex flex-col gap-2">
             {NAV_LINKS.map((link) => (
               <NavLink
@@ -78,8 +78,8 @@ export default function Header() {
                 className={({ isActive }) =>
                   `px-[16px] py-[8px] rounded-[8px] font-bold text-[16px] leading-[24px] ${
                     isActive
-                      ? 'bg-[#0017B2]/10 text-[#0017B2]'
-                      : 'text-black hover:bg-gray-50'
+                      ? 'bg-primary/10 text-primary'
+                      : 'text-text-primary hover:bg-surface/40'
                   }`
                 }
               >
@@ -88,7 +88,7 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="pt-3 border-t border-gray-100 flex flex-col gap-[12px]">
+          <div className="pt-3 border-t border-surface flex flex-col gap-[12px]">
             <Button
               to="/login"
               variant="accent"
