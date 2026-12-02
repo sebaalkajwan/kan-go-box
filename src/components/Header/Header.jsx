@@ -11,7 +11,7 @@ export default function Header() {
   return (
     <header
       dir="rtl"
-      className="sticky top-0 z-50 w-full bg-white border-b border-surface font-sans"
+      className="fixed top-0 inset-x-0 z-50 w-full bg-white border-b border-surface font-sans shadow-[0_1px_2px_0_rgba(0,0,0,0.04)]"
     >
       <div className="max-w-[1440px] mx-auto min-h-[64px] md:min-h-[80px] px-4 md:px-8 lg:px-10 xl:px-[120px] py-3 md:py-[10px] flex items-center">
         <div className="w-full max-w-[1233px] min-h-[40px] md:min-h-[64px] mx-auto flex items-center justify-between gap-[12px] xl:gap-[16px]">
@@ -67,7 +67,7 @@ export default function Header() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-surface px-4 py-4 space-y-3 shadow-md">
+        <div className="md:hidden bg-white border-t border-surface px-4 py-4 space-y-3 shadow-md max-h-[calc(100vh-74px)] overflow-y-auto">
           <nav className="flex flex-col gap-2">
             {NAV_LINKS.map((link) => (
               <NavLink

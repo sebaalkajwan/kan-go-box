@@ -1,6 +1,9 @@
 import { Package, Sparkles, ClipboardList } from 'lucide-react';
 import Card from '../Card/Card';
 import SectionHeader from '../SectionHeader/SectionHeader';
+import aboutBoxes from '../../assets/about-boxes.jpg';
+import aboutCleaning from '../../assets/about-cleaning.jpg';
+import abouTeam from '../../assets/about-team.jpg';
 
 const features = [
   {
@@ -9,7 +12,7 @@ const features = [
     title: 'صناديق بلاستيكية صلبة',
     description:
       'مصنوعة من البوليمر عالي الكثافة المقاوم للماء والصدمات، بمقابض مريحة وأقفال محكمة تمنع دخول الغبار وتتحمل أثقل المقتنيات.',
-    image: '/images/about-boxes.png',
+    image: aboutBoxes,
     alt: 'صناديق التخزين البلاستيكية',
   },
   {
@@ -18,7 +21,7 @@ const features = [
     title: 'تعقيم فندقي دقيق',
     description:
       'تخضع كافة الصناديق لدورة غسيل وتطهير بخاري بعد كل استخدام، لضمان نظافتها لتعقيم ملابس وأوانيك وألعاب أطفالك في بيئة آمنة تماماً.',
-    image: '/images/about-cleaning.png',
+    image: aboutCleaning,
     alt: 'عملية تنظيف وتعقيم الصناديق',
   },
   {
@@ -27,7 +30,7 @@ const features = [
     title: 'طاقم نقل محترف وموثوق',
     description:
       'فريق عمل سوري ومشرفون مدربون على أعلى معايير اللياقة والتعامل الحذر مع المقتنيات، وتقنيات فك وتركيب الأثاث بدقة متناهية.',
-    image: '/images/about-team.png',
+    image: abouTeam,
     alt: 'فريق العمل أثناء نقل الصناديق',
   },
 ];
