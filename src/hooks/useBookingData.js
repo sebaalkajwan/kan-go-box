@@ -1,21 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-
-import { boxes, extraServices } from "../constants/bookingData";
-
-const fetchBookingData = async () => {
-  // محاكاة طلب API
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
-  return {
-    boxes,
-    extraServices,
-  };
-};
+import { boxes } from "../constants/bookingData";
+import { useServices } from "./useServices";
 
 export function useBookingData() {
-  return useQuery({
-    queryKey: ["booking-data"],
-    queryFn: fetchBookingData,
-    staleTime: 5 * 60 * 1000,
-  });
+  const servicesQuery = useServices();
+
+  return {
+    ...servicesQuery,
+    data: servicesQuery.data
+      ? {
+          boxes,
+          extraServices: servicesQuery.data,
+        }
+      : undefined,
+  };
 }
