@@ -1,61 +1,104 @@
-import { Check, Sparkles } from "lucide-react";
+import { Check, Wrench } from "lucide-react";
+import useBooking from "../../hooks/useBooking";
+import Card from "../Card/Card";
+import Button from "../Button/Button";
 
 export default function ExtraServices({
-  services,
-  selectedServices,
-  onToggle,
+  services = [],
+  selectedServices: selectedServicesProp,
+  onToggle: onToggleProp,
 }) {
-  return (
-    <section className="mt-6">
-      <h3 className="text-[#101FA5] font-bold text-base mb-3 flex items-center gap-1">
-        <Sparkles size={16} />
-        الخدمات الإضافية (اختياري)
-      </h3>
+  const booking = useBooking();
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+  const selectedServices =
+    selectedServicesProp ?? booking.selectedServices ?? [];
+  const handleToggle = onToggleProp ?? booking.handleServiceToggle;
+
+  const formatServicePrice = (service) => {
+    const numericPrice = Number(service?.price);
+    if (service?.isFree || numericPrice === 0) {
+      return "مشمول مجاناً";
+    }
+    const prefix = service?.startingFrom || service?.isStarting ? "+" : "";
+    return `${prefix}${numericPrice.toLocaleString("ar-SA")} ل.س`;
+  };
+
+  return (
+    <Card
+      dir="rtl"
+      className="mt-6 rounded-2xl border border-[#E5EAF2] bg-white p-4 sm:p-5 shadow-sm"
+    >
+      {/* رأس القسم: العنوان يمين والبادج أقصى اليسار */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-[16px] sm:text-[18px] font-bold text-[#0017B2]">
+          <Wrench size={18} className="shrink-0 text-[#0017B2]" />
+          <span>الخدمات الإضافية (اختياري)</span>
+        </h3>
+
+        <span className="shrink-0 rounded-full bg-[#F4F6FA] px-3 py-1 text-[11px] sm:text-[12px] font-semibold text-[#1E293B]">
+          خدمات احترافية حسب الطلب
+        </span>
+      </div>
+
+      {/* شبكة الخدمات */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {services.map((service) => {
-          const selected = selectedServices.includes(service.id);
+          const isSelected = selectedServices.includes(service.id);
+          const numericPrice = Number(service?.price);
+          const isFreeBadge = service?.isFree || numericPrice === 0;
 
           return (
-            <button
+            <Button
               key={service.id}
               type="button"
-              onClick={() => onToggle(service.id)}
-              className={`w-full text-right bg-white border rounded-lg p-3 flex items-start gap-2 transition-all ${
-                selected
-                  ? "border-[#1688D4] bg-[#F0F7FF]"
-                  : "border-[#E9EDF3] hover:border-[#A8C9E5]"
+              variant="outline"
+              onClick={() => handleToggle(service.id)}
+              ariaPressed={isSelected}
+              className={`group flex h-auto w-full items-center justify-start gap-3 rounded-[8px] border p-3.5 text-right font-sans transition-all ${
+                isSelected
+                  ? "!border-[#0017B2] !bg-[#EEF2FF]"
+                  : "!border-[#E5EAF2] !bg-[#F4F6FA] hover:!border-[#0017B2]/50"
               }`}
             >
+              {/* مربع التشيك أقصى اليسار */}
               <span
-                className={`w-4 h-4 rounded-sm border flex items-center justify-center shrink-0 mt-0.5 ${
-                  selected
-                    ? "bg-[#101FB7] border-[#101FB7] text-white"
-                    : "border-[#CBD5E1] text-transparent"
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
+                  isSelected
+                    ? "border-[#0017B2] bg-[#0017B2] text-white"
+                    : "border-[#CBD5E1] bg-white text-transparent group-hover:border-[#0017B2]/60"
                 }`}
               >
-                <Check size={11} />
+                <Check size={12} strokeWidth={3} />
               </span>
 
-              <span className="flex-1 min-w-0">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-[#243B60]">
+              {/* العنوان + السعر أقصى اليسار + الوصف */}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] sm:text-[14px] font-bold leading-5 text-[#0017B2]">
                     {service.name}
                   </span>
 
-                  <span className="text-[10px] font-bold text-[#1745A0] whitespace-nowrap">
-                    {service.price} ر.س
+                  <span
+                    className={`shrink-0 whitespace-nowrap text-[12px] sm:text-[13px] font-bold ${
+                      isFreeBadge
+                        ? "rounded-[4px] border border-[#22A06B] bg-[#ECFDF5] px-2 py-0.5 text-[11px] text-[#22A06B]"
+                        : "text-[#0017B2]"
+                    }`}
+                  >
+                    {formatServicePrice(service)}
                   </span>
-                </span>
+                </div>
 
-                <span className="block text-[10px] leading-5 text-[#778395] mt-1">
-                  {service.description}
-                </span>
-              </span>
-            </button>
+                {service.description && (
+                  <p className="mt-1 text-[12px] font-normal leading-5 text-[#475569]">
+                    {service.description}
+                  </p>
+                )}
+              </div>
+            </Button>
           );
         })}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -4,16 +4,12 @@ import 'leaflet/dist/leaflet.css';
 
 export default function RouteMapLeaflet({
   routeCoords = [
-    [36.2021, 37.1343], // حلب
-    [35.95, 36.95],
-    [35.54, 36.78],
-    [34.7324, 36.7135], // حمص
-    [34.2, 36.5],
-    [33.5138, 36.2765], // دمشق
+    [36.1955, 37.1315], // الفرقان - حلب
+    [36.2085, 37.1475], // الجميلية - حلب
   ],
-  truckIndex = 2,
-  originLabel = 'حلب',
-  destinationLabel = 'دمشق',
+  truckIndex = 0,
+  originLabel = 'حلب - الفرقان',
+  destinationLabel = 'حلب - الجميلية',
   truckLabel = 'الشاحنة في المسار',
 }) {
   const containerRef = useRef(null);
@@ -31,14 +27,14 @@ export default function RouteMapLeaflet({
 
     const map = L.map(el, {
       center: initialCenter,
-      zoom: 8,
+      zoom: 13,
       zoomControl: true,
       scrollWheelZoom: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 18,
+      maxZoom: 19,
     }).addTo(map);
 
     const layerGroup = L.layerGroup().addTo(map);
@@ -96,24 +92,33 @@ export default function RouteMapLeaflet({
     const originCoord = routeCoords[0];
     const originIcon = L.divIcon({
       className: 'kgb-leaflet-pin',
-      html: `<div style="width:14px;height:14px;border-radius:9999px;background:#0F2042;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(15,32,66,0.35);"></div>`,
+      html: `<div style="display:flex;align-items:center;gap:6px;transform:translate(-6px,-6px);white-space:nowrap;">
+        <span style="width:14px;height:14px;border-radius:9999px;background:#0017B2;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(0,23,178,0.4);display:inline-block;flex-shrink:0;"></span>
+        <span style="background:#0017B2;color:#FFFFFF;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;box-shadow:0 2px 6px rgba(0,0,0,0.15);">بداية: ${originLabel}</span>
+      </div>`,
       iconSize: [14, 14],
       iconAnchor: [7, 7],
     });
     L.marker(originCoord, { icon: originIcon })
-      .bindPopup(`نقطة الانطلاق: ${originLabel}`)
+      .bindPopup(`نقطة بداية الطلب: ${originLabel}`)
       .addTo(layerGroup);
 
-    if (routeCoords.length > 1) {
-      const destCoord = routeCoords[routeCoords.length - 1];
+    const destCoord = routeCoords[routeCoords.length - 1];
+    const isSamePoint =
+      originCoord[0] === destCoord[0] && originCoord[1] === destCoord[1];
+
+    if (routeCoords.length > 1 && !isSamePoint) {
       const destIcon = L.divIcon({
         className: 'kgb-leaflet-pin',
-        html: `<div style="width:14px;height:14px;border-radius:9999px;background:#16A34A;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(22,163,74,0.35);"></div>`,
+        html: `<div style="display:flex;align-items:center;gap:6px;transform:translate(-6px,-6px);white-space:nowrap;">
+          <span style="width:14px;height:14px;border-radius:9999px;background:#16A34A;border:3px solid #FFFFFF;box-shadow:0 2px 6px rgba(22,163,74,0.4);display:inline-block;flex-shrink:0;"></span>
+          <span style="background:#15803D;color:#FFFFFF;font-size:11px;font-weight:700;padding:2px 8px;border-radius:9999px;box-shadow:0 2px 6px rgba(0,0,0,0.15);">نهاية: ${destinationLabel}</span>
+        </div>`,
         iconSize: [14, 14],
         iconAnchor: [7, 7],
       });
       L.marker(destCoord, { icon: destIcon })
-        .bindPopup(`وجهة التسليم: ${destinationLabel}`)
+        .bindPopup(`نقطة نهاية الطلب: ${destinationLabel}`)
         .addTo(layerGroup);
     }
 
@@ -125,11 +130,16 @@ export default function RouteMapLeaflet({
       iconAnchor: [16, 16],
     });
     L.marker(truckCoord, { icon: truckIcon, zIndexOffset: 500 })
-      .bindPopup(truckLabel)
+      .bindPopup(`${truckLabel} (${originLabel} ← ${destinationLabel})`)
       .addTo(layerGroup);
 
-    const bounds = L.latLngBounds(routeCoords);
-    map.fitBounds(bounds, { padding: [28, 28] });
+    if (routeCoords.length > 1 && !isSamePoint) {
+      const bounds = L.latLngBounds(routeCoords);
+      map.fitBounds(bounds, { padding: [44, 44], maxZoom: 15 });
+    } else {
+      map.setView(originCoord, 14);
+    }
+
     map.invalidateSize();
   }, [routeCoords, truckIndex, originLabel, destinationLabel, truckLabel]);
 

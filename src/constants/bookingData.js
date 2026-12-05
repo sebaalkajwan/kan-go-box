@@ -58,16 +58,15 @@ export const extraServices = [
 
 // التوزيع التلقائي حسب نوع السكن
 export const housingPresets = {
-  one: {
-    name: "شقة غرفة واحدة",
+  apartment1: {
+    name: "شقة غرفة وصالة",
     quantities: {
       1: 8,
       2: 3,
       3: 2,
     },
   },
-
-  two: {
+  apartment2: {
     name: "شقة غرفتين",
     quantities: {
       1: 15,
@@ -75,8 +74,7 @@ export const housingPresets = {
       3: 4,
     },
   },
-
-  three: {
+  apartment3: {
     name: "شقة 3 غرف",
     quantities: {
       1: 25,

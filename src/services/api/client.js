@@ -1,14 +1,12 @@
 import axios from 'axios';
+import useAuthStore, {
+  getMemoryAccessToken,
+  setMemoryAccessToken,
+} from '../../store/useAuthStore';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  'https://87wb1gm3-3000.eun1.devtunnels.ms/api/v1';
-
-export const AUTH_STORAGE_KEYS = {
-  ACCESS_TOKEN: 'kgb_access_token',
-  REFRESH_TOKEN: 'kgb_refresh_token',
-  USER: 'kgb_user',
-};
+  'https://kangobox-backend-production.up.railway.app/api/v1';
 
 const AUTH_SYNC_EVENT = 'kango-auth-change';
 
@@ -19,42 +17,30 @@ function emitAuthSync() {
 }
 
 export function getStoredTokens() {
+  const storeState = useAuthStore.getState();
   return {
-    accessToken: localStorage.getItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN) || '',
-    refreshToken: localStorage.getItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN) || '',
+    accessToken: getMemoryAccessToken() || storeState.accessToken || '',
+    refreshToken: storeState.refreshToken || '',
   };
 }
 
 export function setStoredSession({ accessToken, refreshToken, user }) {
-  if (accessToken) {
-    localStorage.setItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN, accessToken);
-  }
-  if (refreshToken) {
-    localStorage.setItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
-  }
-  if (user !== undefined && user !== null) {
-    const existingUser = getStoredUser() || {};
-    const mergedUser =
-      typeof user === 'object' ? { ...existingUser, ...user } : user;
-    localStorage.setItem(AUTH_STORAGE_KEYS.USER, JSON.stringify(mergedUser));
-  }
+  useAuthStore.getState().setSession({
+    accessToken,
+    refreshToken,
+    user,
+  });
   emitAuthSync();
 }
 
 export function clearStoredSession() {
-  localStorage.removeItem(AUTH_STORAGE_KEYS.ACCESS_TOKEN);
-  localStorage.removeItem(AUTH_STORAGE_KEYS.REFRESH_TOKEN);
-  localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
+  setMemoryAccessToken('');
+  useAuthStore.getState().clearSession();
   emitAuthSync();
 }
 
 export function getStoredUser() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEYS.USER);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return useAuthStore.getState().user || null;
 }
 
 const apiClient = axios.create({
@@ -100,12 +86,16 @@ apiClient.interceptors.response.use(
             .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
             .then((res) => {
               const payload = res.data?.data || res.data || {};
+              const nextAccessToken = payload.accessToken || '';
+              const nextRefreshToken = payload.refreshToken || refreshToken;
+
               setStoredSession({
-                accessToken: payload.accessToken,
-                refreshToken: payload.refreshToken || refreshToken,
+                accessToken: nextAccessToken,
+                refreshToken: nextRefreshToken,
                 user: payload.user,
               });
-              return payload.accessToken;
+
+              return nextAccessToken;
             })
             .finally(() => {
               refreshPromise = null;

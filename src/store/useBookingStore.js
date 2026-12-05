@@ -22,9 +22,14 @@ const initialBooking = {
     from: "",
     to: "",
     notes: "",
+    pickupFloor: 0,
+    dropoffFloor: 0,
+    roomsCount: 2,
   },
 
+  estimate: null,
   orderId: null,
+  bookingRecord: null,
   createdAt: null,
   status: null,
   paymentMethod: "الدفع عند الاستلام",
@@ -35,14 +40,12 @@ const useBookingStore = create(
     (set) => ({
       ...initialBooking,
 
-      // تحديث بيانات الحجز
       updateBooking: (updates) =>
         set((state) => ({
           ...state,
           ...updates,
         })),
 
-      // تحديث بيانات الشخص والنقل
       updateFormData: (updates) =>
         set((state) => ({
           formData: {
@@ -52,26 +55,22 @@ const useBookingStore = create(
           },
         })),
 
-      // تأكيد الحجز وإنشاء رقم الطلب
-      confirmBooking: () => {
-        const orderId = `KGB-${Math.floor(10000 + Math.random() * 90000)}`;
+      setEstimate: (estimate) => set({ estimate }),
 
+      setBookingResult: ({ orderId, bookingRecord, status = "confirmed" }) =>
         set({
           orderId,
+          bookingRecord: bookingRecord || null,
           createdAt: new Date().toISOString(),
-          status: "confirmed",
-        });
+          status,
+        }),
 
-        return orderId;
-      },
-
-      // إعادة تعيين بيانات الحجز
       clearBooking: () => set(initialBooking),
     }),
     {
       name: "kango-booking",
-    },
-  ),
+    }
+  )
 );
 
 export default useBookingStore;

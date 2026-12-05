@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   Share2,
   Route,
@@ -9,51 +9,184 @@ import {
   CheckCircle2,
   Package,
   Clock,
+  MapPin,
 } from 'lucide-react';
 import Card from '../components/Card/Card';
 import RouteMapLeaflet from '../components/Tracking/RouteMapLeaflet';
+import useBooking from '../hooks/useBooking';
 import {
   DEFAULT_TRACKING_ROUTE_COORDS,
   DEFAULT_TRACKING_STEPS,
   useOrderTracking,
 } from '../hooks/useOrderTracking';
 
+const LOCAL_AREA_COORDS = {
+  الفرقان: [36.1955, 37.1315],
+  'حلب الفرقان': [36.1955, 37.1315],
+  'حلب - الفرقان': [36.1955, 37.1315],
+  الجميلية: [36.2085, 37.1475],
+  'حلب الجميلية': [36.2085, 37.1475],
+  'حلب - الجميلية': [36.2085, 37.1475],
+  حلب: [36.2021, 37.1343],
+  دمشق: [33.5138, 36.2765],
+  حمص: [34.7324, 36.7135],
+  حماه: [35.1318, 36.7578],
+  اللاذقية: [35.5184, 35.7831],
+  طرطوس: [34.889, 35.8866],
+};
+
+function findLocalCoords(label) {
+  if (!label || typeof label !== 'string') return null;
+  const trimmed = label.trim();
+  if (LOCAL_AREA_COORDS[trimmed]) return LOCAL_AREA_COORDS[trimmed];
+
+  const matchedKey = Object.keys(LOCAL_AREA_COORDS).find((key) =>
+    trimmed.includes(key)
+  );
+  return matchedKey ? LOCAL_AREA_COORDS[matchedKey] : null;
+}
+
+async function geocodeAddressNominatim(query) {
+  const local = findLocalCoords(query);
+  if (local) return local;
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+      `${query}, Syria`
+    )}`;
+    const res = await fetch(url, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    const results = await res.json();
+    if (Array.isArray(results) && results.length > 0) {
+      const lat = Number(results[0].lat);
+      const lon = Number(results[0].lon);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        return [lat, lon];
+      }
+    }
+  } catch {
+    // في حال فشل الشبكة أو Nominatim نعتمد على الإحداثيات المحلية أو الافتراضية
+  }
+  return null;
+}
+
+function interpolateRoute(start, end) {
+  if (!start || !end) return DEFAULT_TRACKING_ROUTE_COORDS;
+  if (start[0] === end[0] && start[1] === end[1]) {
+    return [start];
+  }
+  const midLat = (start[0] + end[0]) / 2;
+  const midLng = (start[1] + end[1]) / 2;
+  return [start, [midLat, midLng], end];
+}
+
 const DEFAULT_TRACKING_DATA = {
   pageTitle: 'حالة الطلب ومسار الشاحنة',
   statusBadge: 'في الطريق للتوصيل',
   lastUpdateText: 'آخر تحديث بواسطة كابتن الشحنة: منذ دقائق',
-  routeLabel: 'حلب - دمشق',
-  originLabel: 'حلب',
-  destinationLabel: 'دمشق',
+  routeLabel: 'حلب - الفرقان ← الجميلية',
+  originLabel: 'حلب - الفرقان',
+  destinationLabel: 'الجميلية',
   mapTitle: 'خريطة توضيحية للمسار',
-  mapSubtitle: 'تتبع مباشر لحركة الشاحنة بين نقطة الانطلاق ووجهة التسليم النهائية.',
+  mapSubtitle: 'تتبع مباشر لحركة الشاحنة بين نقطة بداية الطلب ونهايته.',
   remainingDistance: '42 كم',
   estimatedArrival: '04:30 م',
   currentSpeed: '84 كم/س',
   steps: DEFAULT_TRACKING_STEPS,
   routeCoords: DEFAULT_TRACKING_ROUTE_COORDS,
-  truckIndex: 2,
+  truckIndex: 1,
 };
 
 export default function OrderTrackingPage({ trackingData = null, orderNumberProp = '' }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const params = useParams();
   const [searchParams] = useSearchParams();
+  const { bookingRecord, formData, orderId } = useBooking();
+
+  const stateTracking = location.state?.trackingData || null;
+  const stateBox = location.state?.box || null;
+  const stateOrder = location.state?.order || bookingRecord || null;
 
   const orderNumber =
     orderNumberProp ||
     params?.orderNumber ||
     searchParams?.get('orderNumber') ||
+    stateBox?.orderId ||
+    stateOrder?.id ||
+    orderId ||
     '';
+
+  const derivedOrigin = useMemo(
+    () =>
+      stateTracking?.originLabel ||
+      trackingData?.originLabel ||
+      stateBox?.pickupAddress ||
+      stateBox?.origin ||
+      stateOrder?.pickupAddress ||
+      formData?.from ||
+      DEFAULT_TRACKING_DATA.originLabel,
+    [stateTracking, trackingData, stateBox, stateOrder, formData]
+  );
+
+  const derivedDestination = useMemo(
+    () =>
+      stateTracking?.destinationLabel ||
+      trackingData?.destinationLabel ||
+      stateBox?.dropoffAddress ||
+      stateBox?.destination ||
+      stateBox?.room ||
+      stateOrder?.dropoffAddress ||
+      formData?.to ||
+      DEFAULT_TRACKING_DATA.destinationLabel,
+    [stateTracking, trackingData, stateBox, stateOrder, formData]
+  );
+
+  const [resolvedRouteCoords, setResolvedRouteCoords] = useState(() => {
+    if (Array.isArray(stateTracking?.routeCoords) && stateTracking.routeCoords.length > 0) {
+      return stateTracking.routeCoords;
+    }
+    if (Array.isArray(trackingData?.routeCoords) && trackingData.routeCoords.length > 0) {
+      return trackingData.routeCoords;
+    }
+    const startLocal = findLocalCoords(derivedOrigin) || LOCAL_AREA_COORDS['حلب - الفرقان'];
+    const endLocal = findLocalCoords(derivedDestination) || LOCAL_AREA_COORDS['الجميلية'];
+    return interpolateRoute(startLocal, endLocal);
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [startCoord, endCoord] = await Promise.all([
+        geocodeAddressNominatim(derivedOrigin),
+        geocodeAddressNominatim(derivedDestination),
+      ]);
+      if (cancelled) return;
+      if (startCoord || endCoord) {
+        const safeStart = startCoord || findLocalCoords('حلب - الفرقان');
+        const safeEnd = endCoord || findLocalCoords('الجميلية');
+        setResolvedRouteCoords(interpolateRoute(safeStart, safeEnd));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [derivedOrigin, derivedDestination]);
 
   const data = {
     ...DEFAULT_TRACKING_DATA,
+    originLabel: derivedOrigin,
+    destinationLabel: derivedDestination,
+    routeLabel:
+      stateTracking?.routeLabel ||
+      trackingData?.routeLabel ||
+      `${derivedOrigin} ← ${derivedDestination}`,
+    routeCoords: resolvedRouteCoords,
     ...(trackingData && typeof trackingData === 'object' ? trackingData : {}),
+    ...(stateTracking && typeof stateTracking === 'object' ? stateTracking : {}),
   };
-
-  const routeCoords =
-    Array.isArray(data.routeCoords) && data.routeCoords.length > 0
-      ? data.routeCoords
-      : DEFAULT_TRACKING_ROUTE_COORDS;
 
   const {
     statusBadge,
@@ -70,9 +203,12 @@ export default function OrderTrackingPage({ trackingData = null, orderNumberProp
       Array.isArray(data.steps) && data.steps.length > 0
         ? data.steps
         : DEFAULT_TRACKING_STEPS,
-    initialTruckIndex: data.truckIndex ?? 2,
+    initialTruckIndex:
+      typeof data.truckIndex === 'number'
+        ? data.truckIndex
+        : Math.max(0, data.routeCoords.length - 1),
     initialLastUpdateText: data.lastUpdateText,
-    routeLength: routeCoords.length,
+    routeLength: data.routeCoords.length,
   });
 
   const [copiedShare, setCopiedShare] = useState(false);
@@ -117,6 +253,17 @@ export default function OrderTrackingPage({ trackingData = null, orderNumberProp
             >
               {data.pageTitle}
             </h1>
+
+            {orderNumber && (
+              <button
+                type="button"
+                onClick={() => navigate('/my-boxes')}
+                className="rounded-full bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-1 text-xs font-bold text-[#0017B2] hover:bg-[#DBEAFE] transition cursor-pointer"
+                dir="ltr"
+              >
+                #{orderNumber}
+              </button>
+            )}
 
             {statusBadge && (
               <span
@@ -183,7 +330,6 @@ export default function OrderTrackingPage({ trackingData = null, orderNumberProp
             </span>
           </div>
 
-          {/* خط المراحل الأفقي */}
           <div className="w-full overflow-x-auto pb-2">
             <div className="min-w-[540px] grid grid-cols-4 items-start relative">
               {steps.map((step, index) => {
@@ -296,10 +442,25 @@ export default function OrderTrackingPage({ trackingData = null, orderNumberProp
             )}
           </div>
 
+          {/* شريط بداية ونهاية الطلب الحقيقي */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] px-4 py-3 text-right">
+            <div className="flex items-center gap-2 text-xs">
+              <MapPin size={15} className="text-[#0017B2] shrink-0" />
+              <span className="font-semibold text-[#64748B]">بداية الطلب:</span>
+              <span className="font-bold text-[#0F172A] truncate">{data.originLabel}</span>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              <MapPin size={15} className="text-[#16A34A] shrink-0" />
+              <span className="font-semibold text-[#64748B]">نهاية الطلب:</span>
+              <span className="font-bold text-[#0F172A] truncate">{data.destinationLabel}</span>
+            </div>
+          </div>
+
           {/* مساحة الخريطة التفاعلية بـ Leaflet */}
           <div className="relative w-full h-[280px] sm:h-[340px] rounded-[16px] overflow-hidden border border-[#E2E8F0] bg-[#E8EEF5] min-w-0">
             <RouteMapLeaflet
-              routeCoords={routeCoords}
+              routeCoords={data.routeCoords}
               truckIndex={truckIndex}
               originLabel={data.originLabel}
               destinationLabel={data.destinationLabel}

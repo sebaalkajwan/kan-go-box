@@ -10,12 +10,13 @@ import BookingPage from "./pages/BookingPage";
 import ServicesPage from "./pages/ServicesPage";
 import BookingDetailsPage from "./pages/BookingDetailsPage";
 import BookingSuccessPage from "./pages/BookingSuccessPage";
-<<<<<<< HEAD
+
 import OrderTrackingPage from "./pages/OrderTrackingPage";
 import ProfilePage from "./pages/ProfilePage";
-=======
+
 import MyBoxesPage from "./pages/MyBoxesPage";
->>>>>>> origin/mari-work
+import BoxContentsPage from "./pages/BoxContentsPage";
+
 
 export default function App() {
   return (
@@ -30,13 +31,9 @@ export default function App() {
           <Route path="/our-services" element={<ServicesPage />} />
           <Route path="/booking-details" element={<BookingDetailsPage />} />
           <Route path="/booking-success" element={<BookingSuccessPage />} />
-<<<<<<< HEAD
           <Route path="/order-tracking" element={<OrderTrackingPage />} />
-=======
-
-          {/* صفحة صناديقي */}
           <Route path="/my-boxes" element={<MyBoxesPage />} />
->>>>>>> origin/mari-work
+          <Route path="/my-boxes/:boxId" element={<BoxContentsPage />} />
         </Route>
       </Routes>
     </AppProviders>

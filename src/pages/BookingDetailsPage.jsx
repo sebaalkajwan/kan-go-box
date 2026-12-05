@@ -1,73 +1,79 @@
 import {
-  Package,
   UserRound,
   Phone,
   CalendarDays,
   Clock,
   MapPin,
+  Layers,
+  Home,
+  Package,
   FileText,
   ArrowLeft,
 } from "lucide-react";
-
 import { useNavigate } from "react-router-dom";
-import useBookingStore from "../store/useBookingStore";
+import useBooking from "../hooks/useBooking";
+import Card from "../components/Card/Card";
+import Button from "../components/Button/Button";
 
 export default function BookingDetailsPage() {
   const navigate = useNavigate();
+  const {
+    formData,
+    updateFormData,
+    submitBooking,
+    isSubmitting,
+    bookingError,
+    setBookingError,
+  } = useBooking();
 
-  // قراءة البيانات والدوال من Zustand
-  const formData = useBookingStore((state) => state.formData);
-  const updateFormData = useBookingStore((state) => state.updateFormData);
-
-  // تحديث بيانات الحقول
   const handleChange = (e) => {
     const { name, value } = e.target;
-
+    if (bookingError) {
+      setBookingError("");
+    }
     updateFormData({
       [name]: value,
     });
   };
 
-  // التحقق من البيانات وتأكيد الحجز
-  const handleConfirm = () => {
-    // قراءة أحدث البيانات مباشرة من Zustand
-    const currentFormData = useBookingStore.getState().formData;
+  const handleConfirm = async (e) => {
+    e.preventDefault();
+    if (bookingError) {
+      setBookingError("");
+    }
 
     const requiredFields = [
       { name: "fullName", label: "اسم الشخص" },
       { name: "phone", label: "رقم الهاتف" },
       { name: "date", label: "تاريخ الطلب" },
       { name: "time", label: "الوقت" },
-      { name: "from", label: "عنوان الانطلاق" },
-      { name: "to", label: "عنوان الوصول" },
+      { name: "from", label: "من" },
+      { name: "to", label: "إلى" },
     ];
 
     const missingFields = requiredFields.filter(
-      (field) => !String(currentFormData?.[field.name] ?? "").trim(),
+      (field) => !String(formData?.[field.name] ?? "").trim()
     );
 
     if (missingFields.length > 0) {
       const missingNames = missingFields.map((field) => field.label).join("، ");
-
-      alert(`يرجى تعبئة الحقول التالية: ${missingNames}`);
-
+      setBookingError(`يرجى تعبئة الحقول التالية: ${missingNames}`);
       return;
     }
 
-    // تأكيد الحجز
-    const orderId = useBookingStore.getState().confirmBooking();
-
-    if (!orderId) {
-      alert("حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مجدداً.");
-      return;
+    try {
+      const createdOrderNumber = await submitBooking();
+      if (!createdOrderNumber) {
+        setBookingError("حدث خطأ أثناء تأكيد الحجز، يرجى المحاولة مجدداً.");
+        return;
+      }
+      navigate("/booking-success");
+    } catch {
+      // رسالة الخطأ مضبوطة مسبقاً في bookingError داخل useBooking
     }
-
-    // الانتقال إلى صفحة نجاح الحجز
-    navigate("/booking-success");
   };
 
-  // حقول البيانات الشخصية
-  const fields = [
+  const topFields = [
     {
       name: "fullName",
       label: "اسم الشخص",
@@ -85,142 +91,252 @@ export default function BookingDetailsPage() {
     {
       name: "date",
       label: "تاريخ الطلب",
+      placeholder: "2026/11/30",
       icon: CalendarDays,
       type: "date",
     },
     {
       name: "time",
       label: "الوقت",
+      placeholder: "10:30 ص",
       icon: Clock,
       type: "time",
     },
   ];
 
   const inputClass =
-    "w-full h-11 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 placeholder:text-gray-400";
+    "w-full h-[46px] rounded-[10px] border border-[#E5EAF2] bg-[#F9F9F9] px-4 text-[13px] font-medium text-[#1E293B] outline-none transition focus:border-[#0017B2] focus:bg-white focus:ring-2 focus:ring-[#0017B2]/10 placeholder:text-[#94A3B8] disabled:opacity-60";
 
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F8F9FB] py-10 md:py-16 font-sans"
+      className="min-h-screen bg-[#F8F9FB] py-8 md:py-12 font-sans"
     >
-      <div className="mx-auto w-full max-w-[900px] px-4">
-        <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 md:p-5">
-          {/* عنوان القسم */}
-          <div className="mb-6 flex items-center gap-2 border-b border-gray-100 pb-4">
-            <Package size={21} className="text-primary" />
+      <div className="mx-auto w-full max-w-[920px] px-4">
+        <Card className="rounded-[24px] border border-[#E5EAF2] bg-white p-5 sm:p-8 md:p-10 shadow-sm">
+          <form onSubmit={handleConfirm} noValidate>
+            {/* عنوان القسم */}
+            <div className="mb-7 flex items-center gap-2.5">
+              <h1 className="text-[20px] sm:text-[22px] font-bold leading-8 text-[#000000]">
+                بيانات الشخص والنقل
+              </h1>
+              <UserRound size={21} className="text-[#000000]" />
+            </div>
 
-            <h1 className="text-lg font-bold text-gray-800">
-              بيانات الشخص والنقل
-            </h1>
-          </div>
-
-          {/* البيانات الشخصية */}
-          <div className="grid grid-cols-1 gap-x-3 gap-y-5 md:grid-cols-4">
-            {fields.map((field) => {
-              const Icon = field.icon;
-
-              return (
-                <div key={field.name} className="min-w-0">
-                  <label
-                    htmlFor={field.name}
-                    className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-700"
-                  >
-                    <Icon size={14} />
-                    {field.label}
-                  </label>
-
-                  <input
-                    id={field.name}
-                    name={field.name}
-                    type={field.type}
-                    value={formData?.[field.name] ?? ""}
-                    onChange={handleChange}
-                    placeholder={field.placeholder || ""}
-                    className={inputClass}
-                    dir={field.name === "phone" ? "ltr" : "auto"}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          {/* عناوين النقل */}
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {/* عنوان الانطلاق */}
-            <div>
-              <label
-                htmlFor="from"
-                className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-700"
+            {bookingError && (
+              <div
+                role="alert"
+                className="mb-6 w-full rounded-[10px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs sm:text-sm font-bold text-[#B91C1C] text-right"
               >
-                <MapPin size={14} />
-                من
+                {bookingError}
+              </div>
+            )}
+
+            {/* السطر 1 */}
+            <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-4">
+              {topFields.map((field) => {
+                const Icon = field.icon;
+
+                return (
+                  <div key={field.name} className="min-w-0">
+                    <label
+                      htmlFor={field.name}
+                      className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                    >
+                      <Icon size={14} className="shrink-0 text-[#1E293B]" />
+                      <span>{field.label}</span>
+                    </label>
+
+                    <input
+                      id={field.name}
+                      name={field.name}
+                      type={field.type}
+                      value={formData?.[field.name] ?? ""}
+                      onChange={handleChange}
+                      placeholder={field.placeholder || ""}
+                      disabled={isSubmitting}
+                      className={inputClass}
+                      dir={field.name === "phone" ? "ltr" : "auto"}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* السطر 2: من / إلى */}
+            <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
+              <div className="min-w-0">
+                <label
+                  htmlFor="from"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <MapPin size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>من</span>
+                </label>
+
+                <input
+                  id="from"
+                  name="from"
+                  type="text"
+                  value={formData?.from ?? ""}
+                  onChange={handleChange}
+                  placeholder="حلب - حي الشهباء"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label
+                  htmlFor="to"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <MapPin size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>إلى</span>
+                </label>
+
+                <input
+                  id="to"
+                  name="to"
+                  type="text"
+                  value={formData?.to ?? ""}
+                  onChange={handleChange}
+                  placeholder="حلب - حي الشهباء"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* السطر 3: طابق الاستلام / طابق التسليم */}
+            <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
+              <div className="min-w-0">
+                <label
+                  htmlFor="pickupFloor"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <Layers size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>طابق الاستلام</span>
+                </label>
+
+                <input
+                  id="pickupFloor"
+                  name="pickupFloor"
+                  type="number"
+                  min="0"
+                  value={formData?.pickupFloor ?? ""}
+                  onChange={handleChange}
+                  placeholder="الطابق الثاني"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label
+                  htmlFor="dropoffFloor"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <Layers size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>طابق التسليم</span>
+                </label>
+
+                <input
+                  id="dropoffFloor"
+                  name="dropoffFloor"
+                  type="number"
+                  min="0"
+                  value={formData?.dropoffFloor ?? ""}
+                  onChange={handleChange}
+                  placeholder="الطابق الرابع"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* السطر 4: عدد الغرف / مدة استئجار الصناديق */}
+            <div className="mt-6 grid grid-cols-1 gap-x-4 gap-y-6 md:grid-cols-2">
+              <div className="min-w-0">
+                <label
+                  htmlFor="roomsCount"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <Home size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>عدد الغرف</span>
+                </label>
+
+                <input
+                  id="roomsCount"
+                  name="roomsCount"
+                  type="number"
+                  min="1"
+                  value={formData?.roomsCount ?? ""}
+                  onChange={handleChange}
+                  placeholder="3 غرف"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <label
+                  htmlFor="rentalDurationDays"
+                  className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+                >
+                  <Package size={14} className="shrink-0 text-[#1E293B]" />
+                  <span>مدة استئجار الصناديق</span>
+                </label>
+
+                <input
+                  id="rentalDurationDays"
+                  name="rentalDurationDays"
+                  type="text"
+                  value={formData?.rentalDurationDays ?? ""}
+                  onChange={handleChange}
+                  placeholder="7 أيام"
+                  disabled={isSubmitting}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            {/* السطر 5: ملاحظات إضافية */}
+            <div className="mt-6">
+              <label
+                htmlFor="notes"
+                className="mb-2 flex items-center gap-1.5 text-[12px] font-bold text-[#1E293B]"
+              >
+                <FileText size={14} className="shrink-0 text-[#1E293B]" />
+                <span>ملاحظات إضافية</span>
               </label>
 
               <input
-                id="from"
-                name="from"
+                id="notes"
+                name="notes"
                 type="text"
-                value={formData?.from ?? ""}
+                value={formData?.notes ?? ""}
                 onChange={handleChange}
-                placeholder="حدد موقع الانطلاق"
-                className={`${inputClass} bg-[#F4F6F9]`}
+                placeholder="أدخل أي ملاحظات إضافية هنا..."
+                disabled={isSubmitting}
+                className={inputClass}
               />
             </div>
 
-            {/* عنوان الوصول */}
-            <div>
-              <label
-                htmlFor="to"
-                className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-700"
-              >
-                <MapPin size={14} />
-                إلى
-              </label>
-
-              <input
-                id="to"
-                name="to"
-                type="text"
-                value={formData?.to ?? ""}
-                onChange={handleChange}
-                placeholder="حدد موقع الوصول"
-                className={`${inputClass} bg-[#F4F6F9]`}
-              />
-            </div>
-          </div>
-
-          {/* ملاحظات إضافية */}
-          <div className="mt-6">
-            <label
-              htmlFor="notes"
-              className="mb-2 flex items-center gap-1 text-xs font-semibold text-gray-700"
+            {/* زر تأكيد الحجز باستخدام Button */}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+              className="mt-8 flex h-[50px] w-full items-center justify-center gap-2 rounded-[10px] text-[14px] font-bold"
             >
-              <FileText size={14} />
-              ملاحظات إضافية
-            </label>
-
-            <textarea
-              id="notes"
-              name="notes"
-              value={formData?.notes ?? ""}
-              onChange={handleChange}
-              placeholder="أدخل أي ملاحظات إضافية هنا..."
-              rows={2}
-              className="w-full resize-none rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-700 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 placeholder:text-gray-400"
-            />
-          </div>
-
-          {/* زر تأكيد الحجز */}
-          <button
-            type="button"
-            onClick={handleConfirm}
-            className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-bold text-white transition hover:bg-primary/90"
-          >
-            تأكيد الحجز
-            <ArrowLeft size={18} />
-          </button>
-        </section>
+              <span>
+                {isSubmitting ? "جاري تأكيد الحجز..." : "تأكيد الحجز"}
+              </span>
+              <ArrowLeft size={18} />
+            </Button>
+          </form>
+        </Card>
       </div>
     </main>
   );
