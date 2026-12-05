@@ -1,12 +1,38 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
 import { NAV_LINKS } from '../../constants/navLinks';
+import useAuth from '../../hooks/useAuth';
 import Button from '../Button/Button';
 import logo from '../../assets/logo.svg';
 
 export default function Header() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  const displayName = user?.fullName || user?.name || 'حسابي';
+  const initial = displayName.trim().charAt(0).toUpperCase() || 'U';
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleLogout = async () => {
+    setAccountMenuOpen(false);
+    setMobileMenuOpen(false);
+    await logout();
+    navigate('/register', { replace: true });
+  };
 
   return (
     <header
@@ -18,7 +44,10 @@ export default function Header() {
           <Link
             to="/"
             className="h-[50px] md:h-[64px] flex items-center shrink-0"
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setAccountMenuOpen(false);
+            }}
           >
             <img
               src={logo}
@@ -46,14 +75,65 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="hidden md:flex items-center h-[44px] gap-[8px] lg:gap-[12px] shrink-0">
-            <Button to="/login" variant="accent">
-              تسجيل دخول
-            </Button>
-            <Button to="/register" variant="primary">
-              إنشاء حساب
-            </Button>
-          </div>
+          {isAuthenticated ? (
+            <div ref={menuRef} className="hidden md:block relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-2.5 h-[44px] ps-1.5 pe-3 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-surface/60 transition-colors cursor-pointer"
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+              >
+                {/* الأيقونة على اليمين في RTL */}
+                <span className="w-[34px] h-[34px] rounded-full bg-[#0017B2] border-2 border-[#FDD21E] text-white text-sm font-bold inline-flex items-center justify-center shrink-0">
+                  {initial}
+                </span>
+                <span className="text-sm font-bold text-[#0017B2] max-w-[140px] truncate">
+                  {displayName}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#0017B2] transition-transform duration-200 ${
+                    accountMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {accountMenuOpen && (
+                <div
+                  role="menu"
+                  className="w-[208px] rounded-[16px] bg-white border border-[#F3F4F6] py-[8px] shadow-lg absolute left-0 mt-2 flex flex-col z-50"
+                >
+                  <Link
+                    to="/profile"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="px-4 py-2.5 text-[14px] font-medium text-[#0017B2] hover:bg-surface/40 inline-flex items-center justify-between"
+                  >
+                    <span>الملف الشخصي</span>
+                    <User className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="w-full px-4 py-2.5 text-[14px] font-medium text-[#E5484D] hover:bg-[#FEF2F2] inline-flex items-center justify-between cursor-pointer"
+                  >
+                    <span>تسجيل الخروج</span>
+                    <LogOut className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="hidden md:flex items-center h-[44px] gap-[8px] lg:gap-[12px] shrink-0">
+              <Button to="/login" variant="accent">
+                تسجيل دخول
+              </Button>
+              <Button to="/register" variant="primary">
+                إنشاء حساب
+              </Button>
+            </div>
+          )}
 
           <button
             type="button"
@@ -89,22 +169,47 @@ export default function Header() {
           </nav>
 
           <div className="pt-3 border-t border-surface flex flex-col gap-[12px]">
-            <Button
-              to="/login"
-              variant="accent"
-              className="w-full"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              تسجيل دخول
-            </Button>
-            <Button
-              to="/register"
-              variant="primary"
-              className="w-full"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              إنشاء حساب
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full h-[44px] rounded-[12px] bg-[#0017B2]/10 text-[#0017B2] font-bold text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <span className="w-6 h-6 rounded-full bg-[#0017B2] border border-[#FDD21E] text-white text-xs inline-flex items-center justify-center">
+                    {initial}
+                  </span>
+                  <span>الملف الشخصي ({displayName})</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full h-[44px] rounded-[12px] bg-[#FEF2F2] text-[#E5484D] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>تسجيل الخروج</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Button
+                  to="/login"
+                  variant="accent"
+                  className="w-full"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  تسجيل دخول
+                </Button>
+                <Button
+                  to="/register"
+                  variant="primary"
+                  className="w-full"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  إنشاء حساب
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}

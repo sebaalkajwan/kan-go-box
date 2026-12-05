@@ -1,6 +1,3 @@
-
-
-
 import { Routes, Route } from "react-router-dom";
 import AppProviders from "./app/providers/AppProviders";
 import MainLayout from "./layouts/MainLayout";
@@ -11,6 +8,8 @@ import BookingPage from "./pages/BookingPage";
 import ServicesPage from "./pages/ServicesPage";
 import BookingDetailsPage from "./pages/BookingDetailsPage";
 import BookingSuccessPage from "./pages/BookingSuccessPage";
+import OrderTrackingPage from "./pages/OrderTrackingPage";
+import ProfilePage from "./pages/ProfilePage";
 
 export default function App() {
   return (
@@ -20,11 +19,12 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/booking" element={<BookingPage />} />
           <Route path="/our-services" element={<ServicesPage />} />
           <Route path="/booking-details" element={<BookingDetailsPage />} />
           <Route path="/booking-success" element={<BookingSuccessPage />} />
-
+          <Route path="/order-tracking" element={<OrderTrackingPage />} />
         </Route>
       </Routes>
     </AppProviders>

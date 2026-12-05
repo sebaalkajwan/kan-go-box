@@ -2,7 +2,7 @@ import { Package, Sparkles, ClipboardList } from 'lucide-react';
 import Card from '../Card/Card';
 import SectionHeader from '../SectionHeader/SectionHeader';
 import aboutBoxes from '../../assets/about-boxes.jpg';
-import aboutCleaning from '../../assets/about-cleaning.jpg';
+import aboutCleaning from '../../assets/about-cleaning.png';
 import abouTeam from '../../assets/about-team.jpg';
 
 const features = [

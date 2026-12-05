@@ -5,13 +5,13 @@ import ServiceBanner from '../components/Services/ServiceBanner';
 import ServiceCard from '../components/Services/ServiceCard';
 import ServiceCtaBanner from '../components/Services/ServiceCtaBanner';
 
-import SmartBox from '../assets/service-smart-boxes.png';
-import serviceMoving from '../assets/service-moving.png';
+import SmartBox from '../assets/about-boxes.jpg';
+import serviceMoving from '../assets/about-team.jpg';
 import serviceAssembly from '../assets/service-assembly.png';
 import serviceFragile from '../assets/service-fragile.png';
 import serviceQr from '../assets/service-qr.png';
-import serviceStorage from '../assets/service-storage.jpg';
-import HeroServies from '../assets/heroServies.jpg';
+import serviceStorage from '../assets/service-moving.png';
+import HeroServies from '../assets/heroServies.png';
 
 const detailedServices = [
   {
