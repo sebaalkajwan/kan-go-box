@@ -101,33 +101,20 @@ export default function BookingSummary({
     return sumFromItems;
   }, [selectedServicesWithPrices, estimate]);
 
-  // الإجمالي النهائي (يضمن دائماً جمع الصناديق + الخدمات)
+  // الإجمالي النهائي: يعتمد مباشرة على مجموع الصناديق + الخدمات المختارة ليتحدث فوراً
   const finalTotal = useMemo(() => {
-    const combinedLocalTotal = boxesPrice + servicesPrice;
-
-    if (
-      estimate?.estimatedTotal !== undefined &&
-      estimate?.estimatedTotal !== null
-    ) {
-      const apiEstimated = Number(estimate.estimatedTotal);
-      if (Number.isFinite(apiEstimated) && apiEstimated > 0) {
-        // إذا كان السيرفر قد أرجع estimatedTotal مساوياً للصناديق فقط بينما توجد خدمات، نجمع الخدمات
-        if (servicesPrice > 0 && apiEstimated <= boxesPrice) {
-          return boxesPrice + servicesPrice;
-        }
-        return apiEstimated;
-      }
+    const combinedTotal = boxesPrice + servicesPrice;
+    if (combinedTotal > 0) {
+      return combinedTotal;
     }
-
-    if (combinedLocalTotal > 0) {
-      return combinedLocalTotal;
-    }
-
     return Number(total) || 0;
-  }, [boxesPrice, servicesPrice, estimate, total]);
+  }, [boxesPrice, servicesPrice, total]);
 
-  const formatPrice = (price) =>
-    `${Number(price || 0).toLocaleString("ar-SA")} ل.س`;
+  const formatPrice = (price) => {
+    const num = Number(price);
+    const safeNum = Number.isFinite(num) ? Math.round(num) : 0;
+    return `${safeNum.toLocaleString("ar-SA")} ل.س`;
+  };
 
   return (
     <Card
