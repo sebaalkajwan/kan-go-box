@@ -4,9 +4,11 @@ import useAuthStore, {
   setMemoryAccessToken,
 } from '../../store/useAuthStore';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
+export const DEFAULT_API_BASE_URL =
   'https://kangobox-backend-production.up.railway.app/api/v1';
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL;
 
 const AUTH_SYNC_EVENT = 'kango-auth-change';
 

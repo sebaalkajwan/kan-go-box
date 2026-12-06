@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://87wb1gm3-3000.eun1.devtunnels.ms',
+        target: 'https://kangobox-backend-production.up.railway.app',,
         changeOrigin: true,
         secure: false,
       },
