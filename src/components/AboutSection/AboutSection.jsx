@@ -1,58 +1,58 @@
-import { Package, Sparkles, ClipboardList } from 'lucide-react';
-import Card from '../Card/Card';
-import SectionHeader from '../SectionHeader/SectionHeader';
-import aboutBoxes from '../../assets/about-boxes.jpg';
-import aboutCleaning from '../../assets/about-cleaning.png';
-import abouTeam from '../../assets/about-team.jpg';
+import { Package, Sparkles, ClipboardList } from "lucide-react";
+import Card from "../Card/Card";
+import SectionHeader from "../SectionHeader/SectionHeader";
+import aboutBoxes from "../../assets/about-boxes.jpg";
+import aboutCleaning from "../../assets/about-cleaning.png";
+import abouTeam from "../../assets/about-team.jpg";
 
 const features = [
   {
     id: 1,
     icon: Package,
-    title: 'صناديق بلاستيكية صلبة',
+    title: "صناديق بلاستيكية صلبة",
     description:
-      'مصنوعة من البوليمر عالي الكثافة المقاوم للماء والصدمات، بمقابض مريحة وأقفال محكمة تمنع دخول الغبار وتتحمل أثقل المقتنيات.',
+      "مصنوعة من البوليمر عالي الكثافة المقاوم للماء والصدمات، بمقابض مريحة وأقفال محكمة تمنع دخول الغبار وتتحمل أثقل المقتنيات.",
     image: aboutBoxes,
-    alt: 'صناديق التخزين البلاستيكية',
+    alt: "صناديق التخزين البلاستيكية",
   },
   {
     id: 2,
     icon: Sparkles,
-    title: 'تعقيم فندقي دقيق',
+    title: "تعقيم فندقي دقيق",
     description:
-      'تخضع كافة الصناديق لدورة غسيل وتطهير بخاري بعد كل استخدام، لضمان نظافتها لتعقيم ملابس وأوانيك وألعاب أطفالك في بيئة آمنة تماماً.',
+      "تخضع كافة الصناديق لدورة غسيل وتطهير بخاري بعد كل استخدام، لضمان نظافتها لتعقيم ملابس وأوانيك وألعاب أطفالك في بيئة آمنة تماماً.",
     image: aboutCleaning,
-    alt: 'عملية تنظيف وتعقيم الصناديق',
+    alt: "عملية تنظيف وتعقيم الصناديق",
   },
   {
     id: 3,
     icon: ClipboardList,
-    title: 'طاقم نقل محترف وموثوق',
+    title: "طاقم نقل محترف وموثوق",
     description:
-      'فريق عمل سوري ومشرفون مدربون على أعلى معايير اللياقة والتعامل الحذر مع المقتنيات، وتقنيات فك وتركيب الأثاث بدقة متناهية.',
+      "فريق عمل سوري ومشرفون مدربون على أعلى معايير اللياقة والتعامل الحذر مع المقتنيات، وتقنيات فك وتركيب الأثاث بدقة متناهية.",
     image: abouTeam,
-    alt: 'فريق العمل أثناء نقل الصناديق',
+    alt: "فريق العمل أثناء نقل الصناديق",
   },
 ];
 
 const statistics = [
   {
-    id: 'support',
-    value: '24/7',
-    title: 'دعم ومساعدة',
-    description: 'مع كفالة تعويضية كاملة',
+    id: "support",
+    value: "24/7",
+    title: "دعم ومساعدة",
+    description: "مع كفالة تعويضية كاملة",
   },
   {
-    id: 'care',
-    value: '100%',
-    title: 'عناية بأغراضك',
-    description: 'بدون تأخير أو تسويف',
+    id: "care",
+    value: "100%",
+    title: "عناية بأغراضك",
+    description: "بدون تأخير أو تسويف",
   },
   {
-    id: 'qr',
-    value: 'QR',
-    title: 'تتبع ذكي',
-    description: 'في كافة أنحاء سوريا',
+    id: "qr",
+    value: "QR",
+    title: "تتبع ذكي",
+    description: "في كافة أنحاء سوريا",
   },
 ];
 

@@ -1,20 +1,19 @@
 @import "tailwindcss";
 
-
 :root {
-  --color-primary: #0017B2;
-  --color-secondary: #2A8FE7;
-  --color-accent: #FDD21E;
-  --color-surface: #E5EAF2;
+  --color-primary: #0017b2;
+  --color-secondary: #2a8fe7;
+  --color-accent: #fdd21e;
+  --color-surface: #e5eaf2;
   --color-text-primary: #172033;
-  --color-text-secondary: #64748B;
-  --color-warning: #F59E0B;
-  --color-error: #E5484D;
-  --color-success: #22A06B;
+  --color-text-secondary: #64748b;
+  --color-warning: #f59e0b;
+  --color-error: #e5484d;
+  --color-success: #22a06b;
 
-  --font-en: 'Poppins', sans-serif;
-  --font-ar-identity: 'GE SS Two', 'Cairo', sans-serif;
-  --font-ar-figma: 'Cairo', 'GE SS Two', sans-serif;
+  --font-en: "Poppins", sans-serif;
+  --font-ar-identity: "GE SS Two", "Cairo", sans-serif;
+  --font-ar-figma: "Cairo", "GE SS Two", sans-serif;
 }
 
 @theme {
@@ -28,9 +27,9 @@
   --color-error: var(--color-error);
   --color-success: var(--color-success);
 
-  --font-sans: 'Cairo', 'GE SS Two', 'Poppins', sans-serif;
-  --font-en: 'Poppins', sans-serif;
-  --font-ar-identity: 'GE SS Two', 'Cairo', sans-serif;
+  --font-sans: "Cairo", "GE SS Two", "Poppins", sans-serif;
+  --font-en: "Poppins", sans-serif;
+  --font-ar-identity: "GE SS Two", "Cairo", sans-serif;
 }
 
 .app-container {
@@ -53,7 +52,7 @@
 }
 
 body {
-  background-color: #FFFFFF;
+  background-color: #ffffff;
   color: var(--color-text-primary);
   font-family: var(--font-ar-figma), var(--font-en);
   direction: rtl;
@@ -65,4 +64,24 @@ body {
 
 .font-ar-identity {
   font-family: var(--font-ar-identity);
+}
+@keyframes logoLogin {
+  0% {
+    opacity: 0;
+    transform: translateX(25px) scale(0.85);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateX(-5px) scale(1.05);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.logo-login-animation {
+  animation: logoLogin 1.2s ease-in-out both;
 }

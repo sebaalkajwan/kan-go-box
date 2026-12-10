@@ -20,6 +20,7 @@ import { normalizeBoxItem } from "../hooks/useBoxes";
 import Card from "../components/Card/Card";
 import Button from "../components/Button/Button";
 import BoxManagementModal from "../components/Booking/BoxManagementModal";
+import MobileBottomNav from "../components/MobileBottomNav/MobileBottomNav";
 
 const ITEM_ICONS = [Flower2, Sofa, Lamp, ImageIcon, Cable];
 
@@ -117,12 +118,12 @@ export default function BoxContentsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F8F9FC] px-4 py-6 sm:px-8 font-sans"
+      className="min-h-screen bg-[#F8F9FC] px-4 pt-5 pb-24 sm:px-8 md:py-8 font-sans overflow-x-clip"
     >
-      <div className="mx-auto max-w-[460px]">
+      <div className="mx-auto w-full max-w-[460px] min-w-0">
         {/* الشريط العلوي: شارة QR + زر الرجوع */}
-        <div className="mb-4 flex items-center justify-between">
-          <div className="inline-flex h-[28px] items-center gap-[6px] rounded-full border border-[#F4F6FA] bg-[#F4F6FA] px-[12px] py-[4px] text-[11px] font-bold text-[#0017B2]">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="inline-flex h-[30px] items-center gap-[6px] rounded-full border border-[#E5EAF2] bg-white px-[12px] py-[4px] text-[11px] font-extrabold text-[#0017B2] shadow-2xs">
             <QrCode size={13} />
             <span>تم التحقق عبر QR</span>
           </div>
@@ -139,20 +140,20 @@ export default function BoxContentsPage() {
         </div>
 
         {isLoading && (
-          <Card className="rounded-[12px] border border-[#E5EAF2] bg-white p-8 text-center text-xs font-bold text-[#64748B] shadow-none">
+          <Card className="rounded-[14px] border border-[#E5EAF2] bg-white p-8 text-center text-xs font-bold text-[#64748B] shadow-none">
             جاري تحميل محتويات الصندوق...
           </Card>
         )}
 
         {!isLoading && error && !box && (
-          <Card className="rounded-[12px] border border-[#E5EAF2] bg-white p-6 text-center shadow-none">
+          <Card className="rounded-[14px] border border-[#E5EAF2] bg-white p-6 text-center shadow-none">
             <p className="text-xs font-bold text-[#E5484D]">{error}</p>
             <div className="mt-4">
               <Button
                 type="button"
                 variant="primary"
                 onClick={() => navigate("/my-boxes")}
-                className="h-[38px] rounded-[8px] !bg-[#0017B2] px-4 text-xs font-bold text-white"
+                className="h-[38px] rounded-[10px] !bg-[#0017B2] px-4 text-xs font-bold text-white"
               >
                 العودة إلى صناديقي
               </Button>
@@ -163,10 +164,10 @@ export default function BoxContentsPage() {
         {!isLoading && box && (
           <div className="space-y-4">
             {/* بطاقة الهيرو الزرقاء */}
-            <section className="rounded-[12px] bg-[#0017B2] p-[20px] text-white shadow-[0_2px_4px_-2px_rgba(0,0,0,0.1),0_4px_6px_-1px_rgba(0,0,0,0.1)]">
+            <section className="rounded-[16px] bg-[#0017B2] p-[20px] text-white shadow-[0_6px_16px_-4px_rgba(0,23,178,0.25)]">
               <div className="flex items-center justify-between gap-2">
                 {box.isFragile ? (
-                  <span className="inline-flex h-[26px] items-center gap-[4px] rounded-full bg-[#FEA619] px-[12px] py-[4px] text-[11px] font-bold text-[#172033]">
+                  <span className="inline-flex h-[26px] items-center gap-[5px] rounded-full bg-[#FEA619] px-[12px] py-[4px] text-[11px] font-extrabold text-[#172033]">
                     <AlertTriangle size={12} />
                     <span>قابل للكسر</span>
                   </span>
@@ -174,49 +175,53 @@ export default function BoxContentsPage() {
                   <span />
                 )}
 
-                <span className="inline-flex h-[26px] items-center gap-[6px] rounded-full bg-[#64748B]/70 px-[12px] py-[4px] text-[11px] font-bold text-white">
+                <span className="inline-flex h-[26px] items-center gap-[6px] rounded-full bg-white/15 px-[12px] py-[4px] text-[11px] font-bold text-white">
                   <Package size={12} />
-                  <span>{box.code}</span>
+                  <span dir="ltr">{box.code}</span>
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-[4px]">
-                  <h1 className="text-lg font-bold leading-snug">
+              <div className="mt-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-[5px] text-right">
+                  <h1 className="text-[18px] font-black leading-snug text-white">
                     {box.room ? `${box.room} - ${box.boxName}` : box.name}
                   </h1>
-                  <p className="text-[11px] text-white/85">
+                  <p className="text-[11px] leading-relaxed text-white/85">
                     {parsedItems.length} أغراض مسجلة · صندوق صديق للبيئة قابل لإعادة الاستخدام
                   </p>
                 </div>
 
                 {activeQrValue && (
-                  <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[10px] bg-white p-1.5 shadow-xs">
-                    <QRCodeSVG value={activeQrValue} size={60} level="H" />
+                  <div className="flex h-[70px] w-[70px] shrink-0 items-center justify-center rounded-[12px] bg-white p-1.5 shadow-xs">
+                    <QRCodeSVG value={activeQrValue} size={58} level="H" />
                   </div>
                 )}
               </div>
             </section>
 
             {/* شريط الحالة (تاريخ التعبئة / الوزن / الحالة) */}
-            <section className="grid min-h-[60px] grid-cols-3 items-center gap-[8px] rounded-[12px] border border-[#F4F6FA] bg-[#F4F6FA] p-[12px] text-center">
-              <div>
-                <p className="text-[10px] text-[#64748B]">تاريخ التعبئة</p>
-                <p className="mt-0.5 text-xs font-bold text-[#0F172A]">
+            <section className="grid min-h-[64px] grid-cols-3 items-center divide-x divide-x-reverse divide-[#E5EAF2] rounded-[14px] border border-[#E5EAF2] bg-white py-3 px-2 text-center shadow-2xs">
+              <div className="px-1">
+                <p className="text-[10px] font-semibold text-[#64748B]">
+                  تاريخ التعبئة
+                </p>
+                <p className="mt-0.5 text-xs font-extrabold text-[#0F172A] truncate">
                   {box.deliveryDate || "—"}
                 </p>
               </div>
 
-              <div>
-                <p className="text-[10px] text-[#64748B]">الوزن</p>
-                <p className="mt-0.5 text-xs font-bold text-[#0F172A]">
+              <div className="px-1">
+                <p className="text-[10px] font-semibold text-[#64748B]">الوزن</p>
+                <p className="mt-0.5 text-xs font-extrabold text-[#0F172A] truncate">
                   {formattedWeight}
                 </p>
               </div>
 
-              <div>
-                <p className="text-[10px] text-[#64748B]">الحالة</p>
-                <p className="mt-0.5 text-xs font-bold text-[#22A06B]">
+              <div className="px-1">
+                <p className="text-[10px] font-semibold text-[#64748B]">
+                  الحالة
+                </p>
+                <p className="mt-0.5 text-xs font-extrabold text-[#22A06B] truncate">
                   ● {box.status}
                 </p>
               </div>
@@ -224,11 +229,11 @@ export default function BoxContentsPage() {
 
             {/* محتويات الصندوق */}
             <section className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-[#0017B2]">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-[14px] font-black text-[#0017B2]">
                   محتويات الصندوق
                 </h2>
-                <span className="text-xs font-semibold text-[#2A8FE7]">
+                <span className="text-xs font-bold text-[#2A8FE7]">
                   {parsedItems.length} أغراض
                 </span>
               </div>
@@ -238,40 +243,40 @@ export default function BoxContentsPage() {
                 return (
                   <Card
                     key={item.id}
-                    className="flex min-h-[70px] items-center justify-between gap-[14px] rounded-[12px] border border-[#F4F6FA] bg-white p-[14px] shadow-none"
+                    className="flex min-h-[70px] items-center justify-between gap-[12px] rounded-[14px] border border-[#E5EAF2] bg-white p-[14px] shadow-2xs transition hover:border-[#CBD5E1]"
                   >
-                    <ChevronLeft size={16} className="shrink-0 text-[#94A3B8]" />
+                    <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] bg-[#F4F6FA] text-[#0017B2]">
+                      <ItemIcon size={18} />
+                    </div>
 
                     <div className="min-w-0 flex-1 text-right">
-                      <h3 className="text-xs sm:text-[13px] font-bold text-[#0F172A]">
+                      <h3 className="text-[13px] font-extrabold text-[#0F172A] truncate">
                         {item.title}
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-[#64748B]">
+                      <p className="mt-0.5 text-[11px] text-[#64748B] truncate">
                         {item.subtitle}
                       </p>
                     </div>
 
-                    <div className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[8px] bg-[#F4F6FA] text-[#0017B2]">
-                      <ItemIcon size={18} />
-                    </div>
+                    <ChevronLeft size={16} className="shrink-0 text-[#94A3B8]" />
                   </Card>
                 );
               })}
 
               {parsedItems.length === 0 && (
-                <Card className="rounded-[12px] border border-[#E5EAF2] bg-white p-6 text-center text-xs text-[#64748B] shadow-none">
+                <Card className="rounded-[14px] border border-[#E5EAF2] bg-white p-6 text-center text-xs font-semibold text-[#64748B] shadow-none">
                   لا توجد أغراض مسجلة داخل هذا الصندوق بعد.
                 </Card>
               )}
             </section>
 
             {/* أزرار الإجراء السفلية */}
-            <div className="space-y-[8px] pt-2">
+            <div className="space-y-[10px] pt-2">
               <Button
                 type="button"
                 variant="primary"
                 onClick={() => navigate("/order-tracking")}
-                className="min-h-[44px] w-full gap-[8px] rounded-[8px] !bg-[#0017B2] px-[20px] py-[12px] text-xs sm:text-sm font-bold text-white hover:!bg-[#0017B2]/90"
+                className="min-h-[44px] w-full gap-[8px] rounded-[12px] !bg-[#0017B2] px-[20px] py-[12px] text-xs sm:text-sm font-extrabold text-white hover:!bg-[#00128C]"
               >
                 <Truck size={16} />
                 <span>تتبع حالة الطلب بالكامل</span>
@@ -281,7 +286,7 @@ export default function BoxContentsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setIsEditOpen(true)}
-                className="min-h-[42px] w-full gap-[8px] rounded-[8px] !border-[#E5EAF2] !bg-white px-[20px] py-[10px] text-xs sm:text-sm font-bold !text-[#0017B2] hover:!bg-[#F4F6FA]"
+                className="min-h-[42px] w-full gap-[8px] rounded-[12px] !border-[#E5EAF2] !bg-white px-[20px] py-[10px] text-xs sm:text-sm font-bold !text-[#0017B2] hover:!bg-[#F4F6FA]"
               >
                 <Wrench size={15} />
                 <span>الإبلاغ عن مشكلة / تعديل المحتويات</span>
@@ -304,6 +309,8 @@ export default function BoxContentsPage() {
           navigate("/my-boxes");
         }}
       />
+
+      <MobileBottomNav />
     </main>
   );
 }

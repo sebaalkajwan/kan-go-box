@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   PencilLine,
   DoorOpen,
+  Check,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { createBoxApi, updateBoxApi } from "../../services/api/boxesApi";
@@ -40,9 +41,9 @@ export default function BoxManagementModal({
   const [mode, setMode] = useState(initialMode);
   const [selectedBoxId, setSelectedBoxId] = useState(box?.id || "");
   const [roomOptions, setRoomOptions] = useState([
-    "غرفة نوم",
-    "مطبخ",
+    "المطبخ",
     "غرفة المعيشة",
+    "غرفة النوم",
     "المكتب",
   ]);
   const [room, setRoom] = useState("غرفة المعيشة");
@@ -94,8 +95,8 @@ export default function BoxManagementModal({
 
     if (initialMode === "create") {
       setMode("create");
-      setRoom("غرفة نوم");
-      setNewItemRoom("غرفة نوم");
+      setRoom("غرفة النوم");
+      setNewItemRoom("غرفة النوم");
       setItems([]);
       setNotes("");
       setIsFragile(false);
@@ -125,8 +126,8 @@ export default function BoxManagementModal({
   const switchToCreateMode = (e) => {
     e?.stopPropagation?.();
     setMode("create");
-    setRoom("غرفة نوم");
-    setNewItemRoom("غرفة نوم");
+    setRoom("غرفة النوم");
+    setNewItemRoom("غرفة النوم");
     setItems([]);
     setNotes("");
     setIsFragile(false);
@@ -165,7 +166,7 @@ export default function BoxManagementModal({
 
   const openAddItemBox = () => {
     setIsAddingItem(true);
-    setNewItemRoom(room || "غرفة نوم");
+    setNewItemRoom(room || "غرفة النوم");
   };
 
   const handleConfirmNewItem = () => {
@@ -174,7 +175,7 @@ export default function BoxManagementModal({
       setIsAddingItem(false);
       return;
     }
-    const chosenItemRoom = newItemRoom || room || "غرفة نوم";
+    const chosenItemRoom = newItemRoom || room || "غرفة النوم";
     selectRoomEverywhere(chosenItemRoom);
 
     const details = [chosenItemRoom, newItemNote.trim()]
@@ -238,7 +239,7 @@ export default function BoxManagementModal({
     setIsSubmitting(true);
     setApiError("");
 
-    const chosenRoom = room || newItemRoom || "غرفة نوم";
+    const chosenRoom = room || newItemRoom || "غرفة النوم";
     const chosenBoxName =
       mode === "create"
         ? `صندوق ${chosenRoom}`
@@ -393,15 +394,40 @@ export default function BoxManagementModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-5 font-sans"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 md:items-center md:p-5 font-sans"
       onClick={onClose}
     >
       <div
         dir="rtl"
-        className="max-h-[92dvh] w-full max-w-[780px] overflow-x-hidden overflow-y-auto rounded-[16px] border border-[#F3F4F6] bg-white p-5 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] sm:p-6"
+        className="max-h-[92dvh] w-full overflow-x-hidden overflow-y-auto rounded-t-[24px] border border-[#F3F4F6] bg-white px-4 pt-4 pb-6 shadow-[0_-10px_30px_rgba(0,0,0,0.18)] md:max-w-[780px] md:rounded-[16px] md:p-6 md:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3.5">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#CBD5E1] md:hidden" />
+
+        {/* هيدر الموبايل */}
+        <div className="mb-4 flex items-start justify-between gap-2 border-b border-[#F1F5F9] pb-3 md:hidden">
+          <div className="min-w-0 text-right">
+            <h2 className="text-[17px] font-black text-[#0F172A]">
+              تعديل الصندوق والطلب
+            </h2>
+            <p className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
+              {resolvedOrderId ? `رقم الطلب #${resolvedOrderId} • ` : ""}
+              <span dir="ltr">{previewCode}</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* هيدر الديسكتوب */}
+        <div className="mb-5 hidden flex-wrap items-center justify-between gap-3 border-b border-[#F1F5F9] pb-3.5 md:flex">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -439,7 +465,7 @@ export default function BoxManagementModal({
             </button>
           </div>
 
-          <h2 className="text-lg sm:text-xl font-bold text-[#0F172A]">
+          <h2 className="text-xl font-bold text-[#0F172A]">
             تعديل الصناديق والطلب
           </h2>
         </div>
@@ -453,46 +479,44 @@ export default function BoxManagementModal({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-[260px_1fr]">
-          <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#F9FAFB] px-5 py-6 text-center">
-            <p className="mb-3 text-xs font-semibold text-[#64748B]">
-              معاينة QR للصندوق
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[260px_1fr] md:gap-6">
+          <div className="flex flex-col items-center justify-center rounded-[18px] border border-[#E5EAF2] bg-[#F9FAFB] px-5 py-5 text-center md:rounded-[16px] md:border-none md:py-6">
+            <p className="mb-3 text-xs font-bold text-[#64748B]">
+              معاينة رمز QR للصندوق
             </p>
 
-            <div className="rounded-[14px] border border-dashed border-[#CBD5E1] bg-white p-4">
-              <QRCodeSVG value={previewQrValue} size={144} level="H" />
+            <div className="rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-2xs md:rounded-[14px] md:border-dashed md:border-[#CBD5E1] md:shadow-none">
+              <QRCodeSVG value={previewQrValue} size={136} level="H" />
             </div>
 
-            <h3
-              className="mt-4 text-base font-extrabold text-[#0F172A]"
-              dir="ltr"
-            >
-              {previewCode}
-            </h3>
-
-            <p className="mt-1 text-base font-bold text-[#0F172A]">
-              {previewTitle}
-            </p>
+            <div className="mt-3.5 flex items-center justify-center gap-2 text-[15px] font-extrabold text-[#0F172A]">
+              <span>{previewTitle}</span>
+              <span className="text-[#94A3B8]">|</span>
+              <span dir="ltr">{previewCode}</span>
+            </div>
 
             <span
-              className={`mt-4 rounded-full px-5 py-1.5 text-xs font-bold ${
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-1 text-xs font-extrabold ${
                 isFragile
                   ? "bg-[#FDD21E] text-[#172033]"
                   : "bg-[#E5F5EF] text-[#22A06B]"
               }`}
             >
-              {isFragile ? "قابل للكسر" : "غير قابل للكسر"}
+              {isFragile && (
+                <AlertTriangle size={13} className="text-[#92400E]" />
+              )}
+              <span>{isFragile ? "قابل للكسر" : "غير قابل للكسر"}</span>
             </span>
           </div>
 
-          <div className="space-y-4 text-right">
+          <div className="space-y-4 text-right min-w-0">
             {mode === "edit" && boxes.length > 0 ? (
               <div>
                 <label className="mb-2 block text-xs font-bold text-[#64748B]">
                   تعداد الصندوق
                 </label>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
                   {boxes.map((item) => {
                     const isSelected = activeBox?.id === item.id;
                     return (
@@ -500,9 +524,9 @@ export default function BoxManagementModal({
                         key={item.id}
                         type="button"
                         onClick={() => hydrateFromBox(item)}
-                        className={`inline-flex h-[30px] cursor-pointer items-center rounded-[8px] border px-3.5 py-1.5 text-xs font-bold transition ${
+                        className={`inline-flex h-[32px] shrink-0 cursor-pointer items-center rounded-[8px] border px-3.5 py-1.5 text-xs font-bold transition md:h-[30px] ${
                           isSelected
-                            ? "border-[#0A145A] bg-[#0A145A] text-white"
+                            ? "border-[#0017B2] bg-[#0017B2] text-white"
                             : "border-[#E2E8F0] bg-white text-[#1E40AF] hover:bg-[#F8FAFC]"
                         }`}
                       >
@@ -517,6 +541,10 @@ export default function BoxManagementModal({
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-xs font-extrabold text-[#0F172A] md:font-bold md:text-[#64748B]">
+                  اسم الغرفة
+                </label>
+
                 <button
                   type="button"
                   onClick={() => setIsAddingRoom((prev) => !prev)}
@@ -525,12 +553,9 @@ export default function BoxManagementModal({
                   <DoorOpen size={13} />
                   <span>+ إضافة غرفة</span>
                 </button>
-                <label className="text-xs font-bold text-[#64748B]">
-                  اسم الغرفة
-                </label>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 rounded-[10px] border border-[#E2E8F0] bg-white px-3 py-2">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:rounded-[10px] md:border md:border-[#E2E8F0] md:bg-white md:px-3 md:py-2 md:pb-2">
                 {roomOptions.map((option) => {
                   const active = room === option;
                   return (
@@ -538,13 +563,14 @@ export default function BoxManagementModal({
                       key={option}
                       type="button"
                       onClick={() => selectRoomEverywhere(option)}
-                      className={`cursor-pointer rounded-[6px] px-3 py-1 text-xs font-semibold transition ${
+                      className={`inline-flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition md:h-auto md:rounded-[6px] md:px-3 md:py-1 md:font-semibold ${
                         active
                           ? "bg-[#0017B2] text-white"
-                          : "bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]"
+                          : "border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#E2E8F0] md:border-none md:bg-[#F1F5F9]"
                       }`}
                     >
-                      {option}
+                      {active && <Check size={13} strokeWidth={2.5} />}
+                      <span>{option}</span>
                     </button>
                   );
                 })}
@@ -577,23 +603,19 @@ export default function BoxManagementModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-bold text-[#64748B]">
+              <label className="mb-1.5 block text-xs font-extrabold text-[#0F172A] md:font-bold md:text-[#64748B]">
                 قائمة المحتويات داخل الصندوق
               </label>
 
-              <div className="space-y-3 rounded-[12px] border border-[#E5EAF2] bg-white p-3">
+              <div className="space-y-3 rounded-[14px] border border-[#E5EAF2] bg-white p-3 md:rounded-[12px]">
                 <div className="flex flex-wrap gap-2">
                   {items.map((item, index) => (
                     <span
                       key={`${String(item)}-${index}`}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-[#1E293B]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#1E293B] md:border-none md:bg-[#F1F5F9] md:font-semibold"
                     >
                       <span>
-                        "
-                        {typeof item === "string"
-                          ? item
-                          : item?.name || "غرض"}
-                        "
+                        {typeof item === "string" ? item : item?.name || "غرض"}
                       </span>
                       <button
                         type="button"
@@ -676,7 +698,7 @@ export default function BoxManagementModal({
                   <button
                     type="button"
                     onClick={openAddItemBox}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[8px] bg-[#FDD21E] px-3.5 text-xs font-bold text-[#172033]"
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[8px] bg-[#FDD21E] px-3.5 text-xs font-extrabold text-[#172033]"
                   >
                     <Plus size={14} />
                     <span>إضافة غرض</span>
@@ -690,11 +712,16 @@ export default function BoxManagementModal({
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder="مدة الإيجار / ملاحظات الطلب"
-                className="w-full rounded-[10px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs text-[#1E293B] outline-none focus:border-[#0017B2] placeholder:text-[#94A3B8]"
+                className="w-full rounded-[12px] border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs text-[#1E293B] outline-none focus:border-[#0017B2] placeholder:text-[#94A3B8] md:rounded-[10px]"
               />
             </div>
 
-            <div className="flex min-h-[46px] items-center justify-between gap-2 rounded-[12px] border border-[#FDD21E] bg-[#FDD21E]/20 px-3.5 py-2.5">
+            <div className="flex min-h-[48px] items-center justify-between gap-2 rounded-[14px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 md:min-h-[46px] md:rounded-[12px] md:border-[#FDD21E] md:bg-[#FDD21E]/20">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#92400E]">
+                <AlertTriangle size={16} className="shrink-0 text-[#F59E0B]" />
+                <span>يحتوي أدوات هشة / قابلة للكسر</span>
+              </div>
+
               <button
                 type="button"
                 role="switch"
@@ -711,16 +738,49 @@ export default function BoxManagementModal({
                 </span>
                 <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
               </button>
-
-              <div className="flex items-center gap-2 text-xs font-bold text-[#92400E]">
-                <span>يحتوي أدوات هشة / قابلة للكسر</span>
-                <AlertTriangle size={16} className="text-[#F59E0B]" />
-              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        {/* أزرار الموبايل السفلية */}
+        <div className="mt-5 flex flex-col gap-2.5 md:hidden">
+          <button
+            type="button"
+            onClick={handleSaveAndUpdateQr}
+            disabled={isSubmitting}
+            className="inline-flex h-[44px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[#0017B2] px-5 text-xs font-extrabold text-white hover:bg-[#00128C] disabled:opacity-60"
+          >
+            {isSubmitting ? "جاري الحفظ..." : "حفظ التعديلات وتحديث QR"}
+          </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            {mode === "edit" ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={isSubmitting}
+                className="inline-flex h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] px-4 text-xs font-bold text-[#E5484D] hover:bg-[#FEE2E2] disabled:opacity-60"
+              >
+                <Trash2 size={14} />
+                <span>حذف الصندوق</span>
+              </button>
+            ) : (
+              <div />
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="inline-flex h-[40px] cursor-pointer items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-white px-4 text-xs font-bold text-[#475569] hover:bg-[#F8FAFC]"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+
+        {/* أزرار الديسكتوب */}
+        <div className="mt-6 hidden flex-wrap items-center justify-center gap-2.5 pt-1 md:flex">
           <button
             type="button"
             onClick={onClose}

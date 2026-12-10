@@ -1,339 +1,506 @@
-import { useCallback, useEffect, useState } from 'react';
-import { geocodeAddress, trackOrderByNumber } from '../services/api/tracking';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
+import { trackOrderByNumber } from "../services/api/tracking";
+import { getStoredTokens, refreshAccessToken } from "../services/api/client";
 
 export const DEFAULT_TRACKING_STEPS = [
   {
-    id: 'not-started',
-    label: 'لم يبدأ بعد',
-    subLabel: '09:15 ص • مكتمل',
-    status: 'completed',
+    id: "not-started",
+    label: "لم يبدأ بعد",
+    subLabel: "بانتظار البدء",
+    status: "pending",
   },
   {
-    id: 'packing',
-    label: 'التغليف',
-    subLabel: '11:40 ص • مكتمل',
-    status: 'completed',
+    id: "packing",
+    label: "التغليف",
+    subLabel: "بانتظار التغليف",
+    status: "pending",
   },
   {
-    id: 'on-the-way',
-    label: 'في الطريق',
-    subLabel: 'الوصول التقديري: 04:30 م',
-    status: 'active',
+    id: "on-the-way",
+    label: "في الطريق",
+    subLabel: "بانتظار الانطلاق",
+    status: "pending",
   },
   {
-    id: 'delivered',
-    label: 'تم التسليم',
-    subLabel: 'بانتظار الوصول',
-    status: 'pending',
+    id: "delivered",
+    label: "تم التسليم",
+    subLabel: "بانتظار الوصول",
+    status: "pending",
   },
 ];
 
 export const DEFAULT_TRACKING_ROUTE_COORDS = [
-  [36.2021, 37.1343], // حلب
-  [35.95, 36.95],
-  [35.54, 36.78],
-  [34.7324, 36.7135], // حمص
-  [34.2, 36.5],
-  [33.5138, 36.2765], // دمشق
+  [36.1955, 37.1315],
+  [36.2021, 37.1343],
+  [36.2085, 37.1475],
 ];
 
 function toValidLatLng(point) {
-  if (!point || typeof point !== 'object') return null;
+  if (!point || typeof point !== "object") return null;
 
-  if (Array.isArray(point) && point.length >= 2) {
-    const a = Number(point[0]);
-    const b = Number(point[1]);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    if (Math.abs(a) > 90 && Math.abs(b) <= 90) return [b, a];
-    return [a, b];
+  const lat = Number(
+    Array.isArray(point) ? point[0] : (point.latitude ?? point.lat),
+  );
+
+  const lng = Number(
+    Array.isArray(point)
+      ? point[1]
+      : (point.longitude ?? point.lng ?? point.lon),
+  );
+
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    Math.abs(lat) > 90 ||
+    Math.abs(lng) > 180
+  ) {
+    return null;
   }
-
-  const lat = Number(point.lat ?? point.latitude ?? point.y);
-  const lng = Number(point.lng ?? point.lon ?? point.longitude ?? point.x);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
 
   return [lat, lng];
 }
 
-export function extractOrderCoordinates(record, fallbackCoords = DEFAULT_TRACKING_ROUTE_COORDS) {
-  if (!record || typeof record !== 'object') {
-    return { routeCoords: fallbackCoords, orderTruckIndex: null };
-  }
+function getTrackingCoordinates(data) {
+  const pickup =
+    toValidLatLng(data?.pickup) ||
+    toValidLatLng({
+      latitude: data?.pickupLatitude,
+      longitude: data?.pickupLongitude,
+    });
 
-  const rawRoute =
-    record.routeCoords ??
-    record.route ??
-    record.polyline ??
-    record.waypoints ??
-    null;
+  const dropoff =
+    toValidLatLng(data?.dropoff) ||
+    toValidLatLng({
+      latitude: data?.dropoffLatitude,
+      longitude: data?.dropoffLongitude,
+    });
 
-  if (Array.isArray(rawRoute) && rawRoute.length >= 2) {
-    const parsedRoute = rawRoute.map(toValidLatLng).filter(Boolean);
-    if (parsedRoute.length >= 2) {
-      const currentPt = toValidLatLng(
-        record.currentLocation ?? record.truckLocation ?? record.location
-      );
-      return {
-        routeCoords: parsedRoute,
-        orderTruckIndex: currentPt ? parsedRoute.length - 1 : null,
-      };
-    }
-  }
-
-  const originPt = toValidLatLng(
-    record.origin ??
-      record.pickupLocation ??
-      record.pickup ??
-      record.fromLocation ??
-      record.startLocation
-  );
-
-  const destPt = toValidLatLng(
-    record.destination ??
-      record.dropoffLocation ??
-      record.dropoff ??
-      record.toLocation ??
-      record.endLocation
-  );
-
-  const currentPt = toValidLatLng(
-    record.currentLocation ??
-      record.truckLocation ??
-      record.currentPosition ??
-      record.location
-  );
-
-  if (originPt && destPt) {
-    const builtRoute = currentPt ? [originPt, currentPt, destPt] : [originPt, destPt];
-    return {
-      routeCoords: builtRoute,
-      orderTruckIndex: currentPt ? 1 : null,
-    };
-  }
-
-  if (currentPt) {
-    return {
-      routeCoords: [
-        fallbackCoords[0],
-        currentPt,
-        fallbackCoords[fallbackCoords.length - 1],
-      ],
-      orderTruckIndex: 1,
-    };
-  }
-
-  return { routeCoords: fallbackCoords, orderTruckIndex: null };
-}
-
-function extractOrderAddresses(record) {
-  if (!record || typeof record !== 'object') {
-    return { pickupAddress: '', dropoffAddress: '' };
-  }
-
-  const source = record.order ?? record.booking ?? record.data ?? record;
-
-  const pickupAddress =
-    source.pickupAddress ??
-    record.pickupAddress ??
-    source.originAddress ??
-    source.fromAddress ??
-    '';
-
-  const dropoffAddress =
-    source.dropoffAddress ??
-    record.dropoffAddress ??
-    source.destinationAddress ??
-    source.toAddress ??
-    '';
+  const mover =
+    toValidLatLng(data?.moverLocation) ||
+    toValidLatLng({
+      latitude: data?.moverLatitude,
+      longitude: data?.moverLongitude,
+    });
 
   return {
-    pickupAddress: String(pickupAddress || '').trim(),
-    dropoffAddress: String(dropoffAddress || '').trim(),
+    routeCoords: pickup && dropoff ? [pickup, dropoff] : null,
+    truckLocation: mover,
   };
 }
 
-async function resolveRouteFromRecord(record, fallbackCoords) {
-  const { routeCoords: directRoute, orderTruckIndex } = extractOrderCoordinates(
-    record,
-    fallbackCoords
+export function mapStageToTracking(stage) {
+  const normalized = String(stage || "").toUpperCase();
+
+  const stages = {
+    NOT_STARTED: 0,
+    PENDING: 0,
+    PACKING: 1,
+    ON_THE_WAY: 2,
+    IN_TRANSIT: 2,
+    DELIVERED: 3,
+  };
+
+  if (!(normalized in stages)) return null;
+
+  const activeIndex = stages[normalized];
+
+  const labels = [
+    { id: "not-started", label: "لم يبدأ بعد" },
+    { id: "packing", label: "التغليف" },
+    { id: "on-the-way", label: "في الطريق" },
+    { id: "delivered", label: "تم التسليم" },
+  ];
+
+  const steps = labels.map((item, index) => ({
+    ...item,
+    subLabel:
+      index < activeIndex
+        ? "مكتمل"
+        : index === activeIndex
+          ? "جاري التنفيذ"
+          : "بانتظار التنفيذ",
+    status:
+      index < activeIndex
+        ? "completed"
+        : index === activeIndex
+          ? "active"
+          : "pending",
+  }));
+
+  const badges = {
+    NOT_STARTED: "بانتظار البدء",
+    PENDING: "بانتظار البدء",
+    PACKING: "قيد التغليف",
+    ON_THE_WAY: "في الطريق للتوصيل",
+    IN_TRANSIT: "في الطريق للتوصيل",
+    DELIVERED: "تم التسليم",
+  };
+
+  return {
+    statusBadge: badges[normalized],
+    steps,
+    // الخريطة ظاهرة في جميع المراحل
+    mapVisible: true,
+  };
+}
+
+export function useOrderTracking(options = {}) {
+  // دعم الاستدعاء بالشكل القديم useOrderTracking(orderNumber)
+  const {
+    orderNumber = "",
+    initialStatusBadge = "بانتظار البدء",
+    initialSteps = DEFAULT_TRACKING_STEPS,
+    initialLastUpdateText = "بانتظار تحديث موقع الشاحنة",
+    initialRouteCoords = DEFAULT_TRACKING_ROUTE_COORDS,
+  } = typeof options === "string" ? { orderNumber: options } : options;
+
+  const [trackingRecord, setTrackingRecord] = useState(null);
+
+  const [routeCoords, setRouteCoords] = useState(
+    initialRouteCoords?.length
+      ? initialRouteCoords
+      : DEFAULT_TRACKING_ROUTE_COORDS,
   );
 
-  if (directRoute !== fallbackCoords) {
-    return { resolvedRoute: directRoute, orderTruckIndex };
-  }
-
-  const { pickupAddress, dropoffAddress } = extractOrderAddresses(record);
-  if (!pickupAddress && !dropoffAddress) {
-    return { resolvedRoute: fallbackCoords, orderTruckIndex: null };
-  }
-
-  const [pickupCoords, dropoffCoords] = await Promise.all([
-    pickupAddress ? geocodeAddress(pickupAddress) : Promise.resolve(null),
-    dropoffAddress ? geocodeAddress(dropoffAddress) : Promise.resolve(null),
-  ]);
-
-  if (pickupCoords && dropoffCoords) {
-    return { resolvedRoute: [pickupCoords, dropoffCoords], orderTruckIndex: null };
-  }
-
-  if (pickupCoords) {
-    return {
-      resolvedRoute: [pickupCoords, fallbackCoords[fallbackCoords.length - 1]],
-      orderTruckIndex: 0,
-    };
-  }
-
-  if (dropoffCoords) {
-    return {
-      resolvedRoute: [fallbackCoords[0], dropoffCoords],
-      orderTruckIndex: null,
-    };
-  }
-
-  return { resolvedRoute: fallbackCoords, orderTruckIndex: null };
-}
-
-export function mapStageToTracking(stage, routeLength) {
-  const normalized = String(stage || '').trim().toUpperCase();
-  const maxIdx = Math.max(0, routeLength - 1);
-
-  if (normalized === 'DELIVERED') {
-    return {
-      statusBadge: 'تم التسليم',
-      truckIndex: maxIdx,
-      steps: [
-        { id: 'not-started', label: 'لم يبدأ بعد', subLabel: 'مكتمل', status: 'completed' },
-        { id: 'packing', label: 'التغليف', subLabel: 'مكتمل', status: 'completed' },
-        { id: 'on-the-way', label: 'في الطريق', subLabel: 'مكتمل', status: 'completed' },
-        { id: 'delivered', label: 'تم التسليم', subLabel: 'تم التسليم بنجاح', status: 'active' },
-      ],
-    };
-  }
-
-  if (normalized === 'ON_THE_WAY' || normalized === 'IN_TRANSIT') {
-    return {
-      statusBadge: 'في الطريق للتوصيل',
-      truckIndex: Math.min(2, maxIdx),
-      steps: DEFAULT_TRACKING_STEPS,
-    };
-  }
-
-  if (normalized === 'PACKING') {
-    return {
-      statusBadge: 'قيد التغليف',
-      truckIndex: Math.min(1, maxIdx),
-      steps: [
-        { id: 'not-started', label: 'لم يبدأ بعد', subLabel: 'مكتمل', status: 'completed' },
-        { id: 'packing', label: 'التغليف', subLabel: 'جاري التغليف', status: 'active' },
-        { id: 'on-the-way', label: 'في الطريق', subLabel: 'بانتظار الانطلاق', status: 'pending' },
-        { id: 'delivered', label: 'تم التسليم', subLabel: 'بانتظار الوصول', status: 'pending' },
-      ],
-    };
-  }
-
-  if (normalized === 'NOT_STARTED' || normalized === 'PENDING') {
-    return {
-      statusBadge: 'بانتظار البدء',
-      truckIndex: 0,
-      steps: [
-        { id: 'not-started', label: 'لم يبدأ بعد', subLabel: 'بانتظار البدء', status: 'active' },
-        { id: 'packing', label: 'التغليف', subLabel: 'لاحقاً', status: 'pending' },
-        { id: 'on-the-way', label: 'في الطريق', subLabel: 'لاحقاً', status: 'pending' },
-        { id: 'delivered', label: 'تم التسليم', subLabel: 'لاحقاً', status: 'pending' },
-      ],
-    };
-  }
-
-  return null;
-}
-
-export function useOrderTracking({
-  orderNumber = '',
-  initialStatusBadge = 'في الطريق للتوصيل',
-  initialSteps = DEFAULT_TRACKING_STEPS,
-  initialTruckIndex = 2,
-  initialLastUpdateText = 'آخر تحديث بواسطة كابتن الشحنة: منذ دقائق',
-  initialRouteCoords = DEFAULT_TRACKING_ROUTE_COORDS,
-} = {}) {
-  const [trackingRecord, setTrackingRecord] = useState(null);
-  const [routeCoords, setRouteCoords] = useState(initialRouteCoords);
+  const [truckLocation, setTruckLocation] = useState(null);
   const [statusBadge, setStatusBadge] = useState(initialStatusBadge);
   const [steps, setSteps] = useState(initialSteps);
-  const [truckIndex, setTruckIndex] = useState(initialTruckIndex);
   const [lastUpdateText, setLastUpdateText] = useState(initialLastUpdateText);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
 
-  const refreshTracking = useCallback(
-    async ({ advanceDemoTruck = false } = {}) => {
-      setIsLoading(true);
-      setError('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // الخريطة تظهر حتى قبل انطلاق الشاحنة
+  const [mapVisible, setMapVisible] = useState(true);
+  const [isLive, setIsLive] = useState(false);
+
+  const socketRef = useRef(null);
+  const mountedRef = useRef(false);
+
+  const applyTrackingData = useCallback((data) => {
+    if (!data) return;
+
+    setTrackingRecord((previous) => ({
+      ...(previous || {}),
+      ...data,
+    }));
+
+    const coordinates = getTrackingCoordinates(data);
+
+    if (coordinates.routeCoords) {
+      setRouteCoords(coordinates.routeCoords);
+    }
+
+    if (coordinates.truckLocation) {
+      setTruckLocation(coordinates.truckLocation);
+    }
+
+    const mapped = mapStageToTracking(data.executionStage);
+
+    if (mapped) {
+      setStatusBadge(mapped.statusBadge);
+      setSteps(mapped.steps);
+      setMapVisible(true);
+    }
+
+    const updatedAt =
+      data.moverLocation?.updatedAt || data.moverLocationUpdatedAt;
+
+    if (updatedAt) {
+      setLastUpdateText(
+        `آخر تحديث: ${new Date(updatedAt).toLocaleTimeString("ar", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`,
+      );
+    }
+  }, []);
+
+  const refreshTracking = useCallback(async () => {
+    if (!orderNumber) return;
+
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const data = await trackOrderByNumber(orderNumber);
+
+      if (mountedRef.current) {
+        applyTrackingData(data);
+      }
+
+      return data;
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(
+          err?.response?.data?.message ||
+            err?.message ||
+            "تعذر جلب بيانات التتبع",
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [orderNumber, applyTrackingData]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    if (!orderNumber) {
+      return () => {
+        mountedRef.current = false;
+      };
+    }
+
+    let socket = null;
+    let pollTimer = null;
+    let reconnectTimer = null;
+    let cancelled = false;
+    let refreshingToken = false;
+
+    const stopPolling = () => {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const startPolling = () => {
+      if (pollTimer || cancelled) return;
+
+      pollTimer = setInterval(() => {
+        refreshTracking();
+      }, 5000);
+    };
+
+    const closeSocket = () => {
+      if (socket) {
+        socket.removeAllListeners();
+        socket.disconnect();
+        socket = null;
+      }
+
+      socketRef.current = null;
+    };
+
+    const connectSocket = async () => {
+      if (cancelled) return;
 
       try {
-        if (orderNumber) {
-          const data = await trackOrderByNumber(orderNumber);
-          setTrackingRecord(data);
+        let { accessToken, refreshToken } = getStoredTokens();
 
-          const { resolvedRoute, orderTruckIndex } = await resolveRouteFromRecord(
-            data,
-            initialRouteCoords
-          );
-          setRouteCoords(resolvedRoute);
+        if (!accessToken && refreshToken) {
+          accessToken = await refreshAccessToken();
+        }
 
-          const mapped = mapStageToTracking(data?.stage, resolvedRoute.length);
-          if (mapped) {
-            setStatusBadge(mapped.statusBadge);
-            setSteps(mapped.steps);
-            setTruckIndex(
-              typeof orderTruckIndex === 'number' ? orderTruckIndex : mapped.truckIndex
-            );
-          } else if (typeof orderTruckIndex === 'number') {
-            setTruckIndex(orderTruckIndex);
-          } else if (advanceDemoTruck) {
-            setTruckIndex((prev) =>
-              prev + 1 < resolvedRoute.length ? prev + 1 : prev
+        if (cancelled) return;
+
+        if (!accessToken) {
+          startPolling();
+          return;
+        }
+
+        closeSocket();
+
+        socket = io(
+          "https://kangobox-backend-production.up.railway.app/tracking",
+          {
+            auth: {
+              token: accessToken,
+            },
+            transports: ["websocket", "polling"],
+            reconnection: true,
+            reconnectionAttempts: 5,
+            reconnectionDelay: 2000,
+          },
+        );
+
+        socketRef.current = socket;
+
+        socket.on("connect", async () => {
+          if (cancelled) return;
+
+          try {
+            const ack = await socket.emitWithAck("subscribe", {
+              orderNumber,
+            });
+
+            if (cancelled) return;
+
+            const result = ack?.data ?? ack;
+
+            const subscribeSuccess =
+              result?.ok === true || ack?.success === true;
+
+            if (!subscribeSuccess) {
+              setIsLive(false);
+              setError(
+                ack?.message ||
+                  result?.message ||
+                  "تعذر الاشتراك في تتبع الطلب",
+              );
+              startPolling();
+              return;
+            }
+
+            setIsLive(true);
+            setError("");
+            stopPolling();
+
+            const trackingData =
+              result?.tracking ||
+              result?.data?.tracking ||
+              (result?.executionStage ? result : null);
+
+            if (trackingData) {
+              applyTrackingData(trackingData);
+            }
+          } catch {
+            if (!cancelled) {
+              setIsLive(false);
+              startPolling();
+            }
+          }
+        });
+
+        socket.on("location", (payload) => {
+          if (cancelled || payload?.orderNumber !== orderNumber) {
+            return;
+          }
+
+          const location = toValidLatLng(payload.moverLocation);
+
+          setTrackingRecord((previous) => ({
+            ...(previous || {}),
+            executionStage: payload.executionStage,
+            moverLocation: payload.moverLocation,
+          }));
+
+          if (location) {
+            setTruckLocation(location);
+            setMapVisible(true);
+          }
+
+          const updatedAt = payload.moverLocation?.updatedAt;
+
+          if (updatedAt) {
+            setLastUpdateText(
+              `آخر تحديث: ${new Date(updatedAt).toLocaleTimeString("ar", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}`,
             );
           }
 
-          setLastUpdateText('آخر تحديث بواسطة كابتن الشحنة: الآن');
-        } else if (advanceDemoTruck) {
-          setTruckIndex((prev) => (prev + 1 < routeCoords.length ? prev + 1 : prev));
-          setLastUpdateText('آخر تحديث بواسطة كابتن الشحنة: الآن');
-        }
-      } catch (err) {
-        const message =
-          err?.response?.data?.message ||
-          err?.message ||
-          'تعذر جلب حالة الطلب المباشرة، يتم عرض أحدث حالة متاحة.';
-        setError(message);
+          const mapped = mapStageToTracking(payload.executionStage);
 
-        if (advanceDemoTruck) {
-          setTruckIndex((prev) => (prev + 1 < routeCoords.length ? prev + 1 : prev));
-          setLastUpdateText('آخر تحديث بواسطة كابتن الشحنة: الآن');
+          if (mapped) {
+            setStatusBadge(mapped.statusBadge);
+            setSteps(mapped.steps);
+            setMapVisible(true);
+          }
+
+          setIsLive(true);
+        });
+
+        socket.on("stage", (payload) => {
+          if (cancelled || payload?.orderNumber !== orderNumber) {
+            return;
+          }
+
+          const mapped = mapStageToTracking(payload.executionStage);
+
+          if (!mapped) return;
+
+          setStatusBadge(mapped.statusBadge);
+          setSteps(mapped.steps);
+          setMapVisible(true);
+
+          setTrackingRecord((previous) => ({
+            ...(previous || {}),
+            executionStage: payload.executionStage,
+          }));
+        });
+
+        socket.on("disconnect", () => {
+          if (cancelled) return;
+
+          setIsLive(false);
+          startPolling();
+        });
+
+        socket.on("connect_error", async (err) => {
+          if (cancelled) return;
+
+          setIsLive(false);
+          startPolling();
+
+          const message = String(err?.message || "").toLowerCase();
+
+          if (message.includes("unauthorized") && !refreshingToken) {
+            refreshingToken = true;
+
+            try {
+              await refreshAccessToken();
+
+              if (cancelled) return;
+
+              closeSocket();
+
+              reconnectTimer = setTimeout(() => {
+                if (!cancelled) {
+                  refreshingToken = false;
+                  connectSocket();
+                }
+              }, 500);
+            } catch {
+              setError("انتهت جلسة الدخول، يرجى تسجيل الدخول مجدداً");
+              refreshingToken = false;
+            }
+          }
+        });
+      } catch {
+        if (!cancelled) {
+          startPolling();
         }
-      } finally {
-        setIsLoading(false);
       }
-    },
-    [orderNumber, initialRouteCoords, routeCoords.length]
-  );
+    };
 
-  useEffect(() => {
-    if (orderNumber) {
-      refreshTracking({ advanceDemoTruck: false });
-    }
-  }, [orderNumber, refreshTracking]);
+    refreshTracking();
+    connectSocket();
+
+    return () => {
+      cancelled = true;
+      mountedRef.current = false;
+
+      stopPolling();
+
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
+
+      if (socket) {
+        socket.emit("unsubscribe", { orderNumber });
+      }
+
+      closeSocket();
+    };
+  }, [orderNumber, refreshTracking, applyTrackingData]);
 
   return {
     trackingRecord,
     routeCoords,
+    truckLocation,
     statusBadge,
     steps,
-    truckIndex,
     lastUpdateText,
     isLoading,
     error,
+    mapVisible,
+    isLive,
     refreshTracking,
   };
 }

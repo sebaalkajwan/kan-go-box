@@ -5,6 +5,8 @@ import SectionHeader from "../components/SectionHeader/SectionHeader";
 import BoxSelector from "../components/Booking/BoxSelector";
 import ExtraServices from "../components/Booking/ExtraServices";
 import BookingSummary from "../components/Booking/BookingSummary";
+import MobileBottomNav from "../components/MobileBottomNav/MobileBottomNav";
+import Button from "../components/Button/Button";
 import { useBookingData } from "../hooks/useBookingData";
 import useBooking from "../hooks/useBooking";
 
@@ -56,26 +58,52 @@ export default function BookingPage() {
   }
 
   return (
-    <main dir="rtl" className="w-full bg-[#F8F9FB] font-sans">
+    <main
+      dir="rtl"
+      className="w-full bg-[#F8F9FB] pb-24 md:pb-10 font-sans overflow-x-clip"
+    >
       <section className="bg-[#F4F6FC] border-b border-[#E5EAF1]">
-        <div className="app-container py-5">
-          <SectionHeader
-            title="حاسبة الصناديق وبيانات الحجز"
-            subtitle="احسب عدد الصناديق المناسبة لاحتياجاتك وحدد خياراتك وخدماتك بكل سهولة."
-          />
+        <div className="app-container py-4 md:py-5">
+          <div className="hidden md:block">
+            <SectionHeader
+              title="حاسبة الصناديق وبيانات الحجز"
+              subtitle="احسب عدد الصناديق المناسبة لاحتياجاتك وحدد خياراتك وخدماتك بكل سهولة."
+            />
+          </div>
 
-          <div className="flex items-center justify-center max-w-[500px] mx-auto mt-5 gap-3 text-xs">
-            <span className="font-bold text-primary">① حاسبة الصناديق</span>
-            <span className="text-gray-300">────</span>
-            <span className="text-gray-500">② بيانات وعناوين النقل</span>
-            <span className="text-gray-300">────</span>
-            <span className="text-gray-500">③ مراجعة وتأكيد الحجز</span>
+          <div className="flex items-center justify-between md:justify-center max-w-[540px] mx-auto mt-1 md:mt-5 gap-1.5 sm:gap-3 text-[11px] sm:text-xs">
+            <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0F2042] md:text-primary shrink-0">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FDD21E] text-[11px] font-black text-[#172033]">
+                1
+              </span>
+              <span>حاسبة الصناديق</span>
+            </span>
+
+            <span className="h-[1px] flex-1 max-w-[36px] bg-[#CBD5E1] md:hidden" />
+            <span className="hidden md:inline text-gray-300">────</span>
+
+            <span className="inline-flex items-center gap-1 text-gray-500 shrink-0">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#64748B]">
+                2
+              </span>
+              <span>بيانات النقل</span>
+            </span>
+
+            <span className="h-[1px] flex-1 max-w-[36px] bg-[#CBD5E1] md:hidden" />
+            <span className="hidden md:inline text-gray-300">────</span>
+
+            <span className="inline-flex items-center gap-1 text-gray-500 shrink-0">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E2E8F0] text-[11px] font-bold text-[#64748B]">
+                3
+              </span>
+              <span>تأكيد الحجز</span>
+            </span>
           </div>
         </div>
       </section>
 
-      <section className="py-7">
-        <div className="app-container">
+      <section className="py-5 md:py-7">
+        <div className="app-container min-w-0">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] gap-6 items-start">
             <div className="min-w-0">
               <BoxSelector
@@ -95,9 +123,21 @@ export default function BookingPage() {
                 selectedServices={selectedServices}
                 onToggle={handleServiceToggle}
               />
+
+              {/* في الموبايل ينقلك زر التالي إلى صفحة ملخص الحجز المستقلة */}
+              <div className="mt-5 md:hidden">
+                <Button
+                  to="/booking-summary"
+                  variant="accent"
+                  className="flex h-[48px] w-full items-center justify-center rounded-[12px] !bg-[#FDD21E] text-sm font-extrabold !text-[#172033] shadow-xs hover:brightness-95"
+                >
+                  التالي
+                </Button>
+              </div>
             </div>
 
-            <aside className="min-w-0 lg:sticky lg:top-24">
+            {/* ملخص التكلفة يظهر في الشاشات الكبيرة فقط */}
+            <aside className="hidden lg:block min-w-0 lg:sticky lg:top-24">
               <BookingSummary
                 boxes={data.boxes}
                 quantities={quantities}
@@ -109,6 +149,8 @@ export default function BookingPage() {
           </div>
         </div>
       </section>
+
+      <MobileBottomNav />
     </main>
   );
 }

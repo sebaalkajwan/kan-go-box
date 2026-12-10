@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Menu, User, X } from 'lucide-react';
-import { NAV_LINKS } from '../../constants/navLinks';
-import useAuth from '../../hooks/useAuth';
-import Button from '../Button/Button';
-import logo from '../../assets/logo.svg';
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { ChevronDown, LogOut, Menu, User, X } from "lucide-react";
+import { NAV_LINKS } from "../../constants/navLinks";
+import useAuth from "../../hooks/useAuth";
+import Button from "../Button/Button";
+import logo from "../../assets/logo.svg";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -14,8 +14,8 @@ export default function Header() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
-  const displayName = user?.fullName || user?.name || 'حسابي';
-  const initial = displayName.trim().charAt(0).toUpperCase() || 'U';
+  const displayName = user?.fullName || user?.name || "حسابي";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "U";
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -23,17 +23,34 @@ export default function Header() {
         setAccountMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleLogout = async () => {
     setAccountMenuOpen(false);
     setMobileMenuOpen(false);
     await logout();
-    navigate('/register', { replace: true });
+    navigate("/register", { replace: true });
   };
+  const [animateLogo, setAnimateLogo] = useState(false);
+  const wasAuthenticated = useRef(isAuthenticated);
 
+  useEffect(() => {
+    if (!wasAuthenticated.current && isAuthenticated) {
+      setAnimateLogo(true);
+
+      const timer = setTimeout(() => {
+        setAnimateLogo(false);
+      }, 1200);
+
+      wasAuthenticated.current = isAuthenticated;
+
+      return () => clearTimeout(timer);
+    }
+
+    wasAuthenticated.current = isAuthenticated;
+  }, [isAuthenticated]);
   return (
     <header
       dir="rtl"
@@ -52,21 +69,30 @@ export default function Header() {
             <img
               src={logo}
               alt="Kan Go Box"
-              className="w-[131px] h-[50px] md:w-[180px] lg:w-[200px] xl:w-[262px] md:h-[64px] object-contain"
+              className={`w-[105px] md:w-[150px] h-auto object-contain ${
+                animateLogo ? "logo-login-animation" : ""
+              }`}
             />
           </Link>
 
-          <nav className="hidden md:flex items-center h-[40px] gap-[8px] lg:gap-[12px] xl:gap-[24px] me-auto">
+          <nav
+            className="
+  hidden md:flex items-center
+  h-[40px]
+  gap-1 lg:gap-2 xl:gap-3
+"
+          >
+            {" "}
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.id}
                 to={link.path}
-                end={link.path === '/'}
+                end={link.path === "/"}
                 className={({ isActive }) =>
                   `h-[40px] px-[8px] lg:px-[10px] xl:px-[14px] py-[8px] rounded-[9999px] inline-flex items-center justify-center text-[14px] lg:text-[16px] font-bold leading-[24px] transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'text-primary underline underline-offset-4 decoration-2'
-                      : 'text-text-primary hover:text-secondary'
+                      ? "text-primary underline underline-offset-4 decoration-2"
+                      : "text-text-primary hover:text-secondary"
                   }`
                 }
               >
@@ -93,7 +119,7 @@ export default function Header() {
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-[#0017B2] transition-transform duration-200 ${
-                    accountMenuOpen ? 'rotate-180' : ''
+                    accountMenuOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
@@ -141,7 +167,11 @@ export default function Header() {
             className="md:hidden w-[40px] h-[40px] rounded-[12px] bg-surface border border-[#E2E6F0] text-primary hover:bg-surface/80 inline-flex items-center justify-center shrink-0"
             aria-label="فتح القائمة"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
         </div>
       </div>
@@ -153,13 +183,13 @@ export default function Header() {
               <NavLink
                 key={link.id}
                 to={link.path}
-                end={link.path === '/'}
+                end={link.path === "/"}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   `px-[16px] py-[8px] rounded-[8px] font-bold text-[16px] leading-[24px] ${
                     isActive
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-text-primary hover:bg-surface/40'
+                      ? "bg-primary/10 text-primary"
+                      : "text-text-primary hover:bg-surface/40"
                   }`
                 }
               >

@@ -22,6 +22,15 @@ const initialBooking = {
     from: "",
     to: "",
     notes: "",
+
+    // إحداثيات موقع الاستلام
+    pickupLatitude: null,
+    pickupLongitude: null,
+
+    // إحداثيات موقع التسليم
+    dropoffLatitude: null,
+    dropoffLongitude: null,
+
     pickupFloor: 0,
     dropoffFloor: 0,
     roomsCount: 2,
@@ -69,8 +78,8 @@ const useBookingStore = create(
     }),
     {
       name: "kango-booking",
-    }
-  )
+    },
+  ),
 );
 
 export default useBookingStore;

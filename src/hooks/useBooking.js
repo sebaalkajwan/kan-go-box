@@ -18,12 +18,7 @@ const ROOMS_BY_HOUSING = {
   custom: 2,
 };
 
-const DEFAULT_ROOM_NAMES = [
-  "غرفة المعيشة",
-  "غرفة النوم",
-  "المطبخ",
-  "المكتب",
-];
+const DEFAULT_ROOM_NAMES = ["غرفة المعيشة", "غرفة النوم", "المطبخ", "المكتب"];
 
 function buildInitialBoxesFromBooking({
   orderId,
@@ -34,7 +29,7 @@ function buildInitialBoxesFromBooking({
 }) {
   const generated = [];
   const entries = Object.entries(quantities || {}).filter(
-    ([, qty]) => Number(qty) > 0
+    ([, qty]) => Number(qty) > 0,
   );
 
   let boxCounter = 1;
@@ -122,7 +117,7 @@ export default function useBooking() {
   const updateFormDataStore = useBookingStore((state) => state.updateFormData);
   const setEstimateStore = useBookingStore((state) => state.setEstimate);
   const setBookingResultStore = useBookingStore(
-    (state) => state.setBookingResult
+    (state) => state.setBookingResult,
   );
   const clearBookingStore = useBookingStore((state) => state.clearBooking);
 
@@ -134,9 +129,9 @@ export default function useBooking() {
     () =>
       Object.values(quantities || {}).reduce(
         (sum, qty) => sum + (Number(qty) || 0),
-        0
+        0,
       ),
-    [quantities]
+    [quantities],
   );
 
   const handleHousingChange = useCallback(
@@ -148,7 +143,7 @@ export default function useBooking() {
           : {}),
       });
     },
-    [updateBookingStore]
+    [updateBookingStore],
   );
 
   const handleQuantityChange = useCallback(
@@ -162,7 +157,7 @@ export default function useBooking() {
         },
       });
     },
-    [updateBookingStore]
+    [updateBookingStore],
   );
 
   const handleServiceToggle = useCallback(
@@ -176,29 +171,29 @@ export default function useBooking() {
         selectedServices: updatedServices,
       });
     },
-    [updateBookingStore]
+    [updateBookingStore],
   );
 
   const setBubbleWrap = useCallback(
     (value) => updateBookingStore({ bubbleWrap: value }),
-    [updateBookingStore]
+    [updateBookingStore],
   );
 
   const setProtectiveLabels = useCallback(
     (value) => updateBookingStore({ protectiveLabels: value }),
-    [updateBookingStore]
+    [updateBookingStore],
   );
 
   const updateFormData = useCallback(
     (updates) => updateFormDataStore(updates),
-    [updateFormDataStore]
+    [updateFormDataStore],
   );
 
   const fetchEstimate = useCallback(async () => {
     const state = useBookingStore.getState();
     const boxesCount = Object.values(state.quantities || {}).reduce(
       (sum, qty) => sum + (Number(qty) || 0),
-      0
+      0,
     );
 
     const servicesPayload = (state.selectedServices || []).map((serviceId) => ({
@@ -233,7 +228,7 @@ export default function useBooking() {
 
     const boxesCount = Object.values(state.quantities || {}).reduce(
       (sum, qty) => sum + (Number(qty) || 0),
-      0
+      0,
     );
 
     const scheduledIso =
@@ -241,7 +236,32 @@ export default function useBooking() {
         ? new Date(`${currentForm.date}T${currentForm.time}:00`).toISOString()
         : new Date().toISOString();
 
+    const pickupLatitude = Number(currentForm.pickupLatitude);
+    const pickupLongitude = Number(currentForm.pickupLongitude);
+
+    const dropoffLatitude = Number(currentForm.dropoffLatitude);
+    const dropoffLongitude = Number(currentForm.dropoffLongitude);
+
+    const validCoordinates = [
+      pickupLatitude,
+      pickupLongitude,
+      dropoffLatitude,
+      dropoffLongitude,
+    ].every(Number.isFinite);
+
+    const hasAllCoordinates = [
+      currentForm.pickupLatitude,
+      currentForm.pickupLongitude,
+      currentForm.dropoffLatitude,
+      currentForm.dropoffLongitude,
+    ].every((value) => value !== null && value !== undefined && value !== "");
+
+    if (!validCoordinates || !hasAllCoordinates) {
+      setBookingError("يرجى تحديد موقعي الاستلام والتسليم على الخريطة.");
+      return null;
+    }
     const parsedPickupFloor = Number(currentForm.pickupFloor);
+
     const parsedDropoffFloor = Number(currentForm.dropoffFloor);
     const parsedRoomsCount = Number(currentForm.roomsCount);
     const trimmedNotes = String(currentForm.notes || "").trim();
@@ -251,8 +271,15 @@ export default function useBooking() {
       customerPhone: String(currentForm.phone || "").trim(),
       pickupAddress: String(currentForm.from || "").trim(),
       dropoffAddress: String(currentForm.to || "").trim(),
+      pickupLatitude: Number(currentForm.pickupLatitude),
+      pickupLongitude: Number(currentForm.pickupLongitude),
+
+      dropoffLatitude: Number(currentForm.dropoffLatitude),
+      dropoffLongitude: Number(currentForm.dropoffLongitude),
       pickupFloor: Number.isFinite(parsedPickupFloor) ? parsedPickupFloor : 0,
-      dropoffFloor: Number.isFinite(parsedDropoffFloor) ? parsedDropoffFloor : 0,
+      dropoffFloor: Number.isFinite(parsedDropoffFloor)
+        ? parsedDropoffFloor
+        : 0,
       roomsCount:
         Number.isFinite(parsedRoomsCount) && parsedRoomsCount > 0
           ? parsedRoomsCount
@@ -293,6 +320,10 @@ export default function useBooking() {
         pickupAddress: payload.pickupAddress,
         dropoffAddress: payload.dropoffAddress,
         boxes: serverBoxes.length > 0 ? serverBoxes : fallbackBoxes,
+        pickupLatitude: payload.pickupLatitude,
+        pickupLongitude: payload.pickupLongitude,
+        dropoffLatitude: payload.dropoffLatitude,
+        dropoffLongitude: payload.dropoffLongitude,
       };
 
       setBookingResultStore({

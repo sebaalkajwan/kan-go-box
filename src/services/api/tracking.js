@@ -1,9 +1,10 @@
-import apiClient from './client';
+import apiClient from "./client";
 
 const geocodeCache = new Map();
 
 export async function geocodeAddress(address) {
-  const query = String(address || '').trim();
+  const query = String(address || "").trim();
+
   if (!query) return null;
 
   if (geocodeCache.has(query)) {
@@ -12,12 +13,12 @@ export async function geocodeAddress(address) {
 
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-      query
+      query,
     )}`;
 
     const response = await fetch(url, {
       headers: {
-        Accept: 'application/json',
+        Accept: "application/json",
       },
     });
 
@@ -25,6 +26,7 @@ export async function geocodeAddress(address) {
 
     const results = await response.json();
     const first = Array.isArray(results) ? results[0] : null;
+
     const lat = Number(first?.lat);
     const lon = Number(first?.lon);
 
@@ -34,16 +36,24 @@ export async function geocodeAddress(address) {
     }
 
     const coords = [lat, lon];
+
     geocodeCache.set(query, coords);
+
     return coords;
   } catch {
     return null;
   }
 }
 
+// جلب حالة الطلب وإحداثياته من الباك إند
 export async function trackOrderByNumber(orderNumber) {
+  if (!orderNumber) {
+    throw new Error("رقم الطلب غير موجود");
+  }
+
   const { data } = await apiClient.get(
-    `/orders/track/${encodeURIComponent(orderNumber)}`
+    `/bookings/${encodeURIComponent(orderNumber)}/tracking`,
   );
+
   return data?.data ?? data;
 }

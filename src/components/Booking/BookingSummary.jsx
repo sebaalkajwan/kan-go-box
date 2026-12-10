@@ -1,5 +1,11 @@
 import { useEffect, useMemo } from "react";
-import { ShieldCheck, RefreshCw, ArrowLeft, LoaderCircle } from "lucide-react";
+import {
+  ShieldCheck,
+  RefreshCw,
+  ArrowLeft,
+  LoaderCircle,
+  Calculator,
+} from "lucide-react";
 import Card from "../Card/Card";
 import Button from "../Button/Button";
 import useBooking from "../../hooks/useBooking";
@@ -11,104 +17,72 @@ export default function BookingSummary({
   selectedServices = [],
   total = 0,
 }) {
-  const { estimate, isEstimating, fetchEstimate } = useBooking();
+  const {
+    isEstimating,
+    fetchEstimate,
+    bubbleWrap,
+    protectiveLabels,
+  } = useBooking();
 
-  // طلب تقدير التكلفة من الباك إند عند تغيّر الصناديق أو الخدمات
+  // تشغيل التقدير في الخلفية فوراً دون تأخير الحساب اللحظي في الواجهة
   useEffect(() => {
-    const timer = setTimeout(() => {
+    if (typeof fetchEstimate === "function") {
       fetchEstimate();
-    }, 250);
+    }
+  }, [quantities, selectedServices, bubbleWrap, protectiveLabels, fetchEstimate]);
 
-    return () => clearTimeout(timer);
-  }, [quantities, selectedServices, fetchEstimate]);
-
-  // إجمالي عدد الصناديق
+  // إجمالي عدد الصناديق فوراً
   const totalBoxes = useMemo(
     () =>
       boxes.reduce(
-        (sum, box) => sum + (Number(quantities[box.id]) || 0),
+        (sum, box) => sum + Math.max(0, Number(quantities?.[box.id]) || 0),
         0
       ),
     [boxes, quantities]
   );
 
-  // قيمة الصناديق
-  const boxesPrice = useMemo(() => {
-    const localBoxesPrice = boxes.reduce(
-      (sum, box) =>
-        sum + (Number(box.price) || 0) * (Number(quantities[box.id]) || 0),
-      0
-    );
+  // قيمة الصناديق فوراً من الكميات والأسعار الحالية
+  const boxesPrice = useMemo(
+    () =>
+      boxes.reduce((sum, box) => {
+        const qty = Math.max(0, Number(quantities?.[box.id]) || 0);
+        const unitPrice = Math.max(0, Number(box.price) || 0);
+        return sum + unitPrice * qty;
+      }, 0),
+    [boxes, quantities]
+  );
 
-    if (estimate?.boxesCost !== undefined && estimate?.boxesCost !== null) {
-      const apiBoxesCost = Number(estimate.boxesCost);
-      return Number.isFinite(apiBoxesCost) ? apiBoxesCost : localBoxesPrice;
-    }
-
-    return localBoxesPrice;
-  }, [boxes, quantities, estimate]);
-
-  // الخدمات المختارة وحساب سعر كل خدمة
+  // الخدمات المختارة وحساب سعر كل خدمة فوراً
   const selectedServicesWithPrices = useMemo(() => {
-    const apiServices = Array.isArray(estimate?.services)
-      ? estimate.services
-      : [];
-
     return services
       .filter((service) => selectedServices.includes(service.id))
       .map((service) => {
-        const matchedApiService = apiServices.find(
-          (item) =>
-            String(item.serviceId ?? item.id) === String(service.id)
-        );
-
-        const apiItemPrice =
-          matchedApiService?.total ??
-          matchedApiService?.price ??
-          matchedApiService?.unitPrice;
-
-        const resolvedPrice =
-          apiItemPrice !== undefined &&
-          apiItemPrice !== null &&
-          Number(apiItemPrice) > 0
-            ? Number(apiItemPrice)
-            : Number(service.price) || 0;
-
+        const unitPrice = Math.max(0, Number(service.price) || 0);
         return {
           ...service,
-          resolvedPrice,
+          resolvedPrice: unitPrice,
         };
       });
-  }, [services, selectedServices, estimate]);
+  }, [services, selectedServices]);
 
-  // إجمالي الخدمات المختارة
-  const servicesPrice = useMemo(() => {
-    const sumFromItems = selectedServicesWithPrices.reduce(
-      (sum, item) => sum + (Number(item.resolvedPrice) || 0),
-      0
-    );
+  // إجمالي الخدمات الإضافية فوراً
+  const servicesPrice = useMemo(
+    () =>
+      selectedServicesWithPrices.reduce(
+        (sum, service) => sum + (Number(service.resolvedPrice) || 0),
+        0
+      ),
+    [selectedServicesWithPrices]
+  );
 
-    if (
-      estimate?.servicesTotal !== undefined &&
-      estimate?.servicesTotal !== null
-    ) {
-      const apiServicesTotal = Number(estimate.servicesTotal);
-      if (Number.isFinite(apiServicesTotal) && apiServicesTotal > 0) {
-        return Math.max(apiServicesTotal, sumFromItems);
-      }
-    }
-
-    return sumFromItems;
-  }, [selectedServicesWithPrices, estimate]);
-
-  // الإجمالي النهائي: يعتمد مباشرة على مجموع الصناديق + الخدمات المختارة ليتحدث فوراً
+  // الإجمالي النهائي الفوري
   const finalTotal = useMemo(() => {
-    const combinedTotal = boxesPrice + servicesPrice;
-    if (combinedTotal > 0) {
-      return combinedTotal;
+    const liveSum = boxesPrice + servicesPrice;
+    if (boxes.length > 0 || services.length > 0) {
+      return liveSum;
     }
-    return Number(total) || 0;
-  }, [boxesPrice, servicesPrice, total]);
+    return Math.max(0, Number(total) || 0);
+  }, [boxesPrice, servicesPrice, boxes.length, services.length, total]);
 
   const formatPrice = (price) => {
     const num = Number(price);
@@ -121,7 +95,7 @@ export default function BookingSummary({
       className="
         w-full
         overflow-hidden
-        rounded-xl
+        rounded-[18px]
         border border-[#E5EAF2]
         bg-white
         p-0
@@ -129,8 +103,9 @@ export default function BookingSummary({
       "
     >
       {/* عنوان الملخص */}
-      <div className="bg-[#0017B2] px-4 py-3.5 text-center">
-        <h3 className="text-[15px] font-bold text-white">ملخص تكلفة</h3>
+      <div className="flex items-center justify-between bg-[#060E2C] md:bg-[#0017B2] px-4 py-3.5 text-white">
+        <span className="text-[15px] font-extrabold">ملخص تكلفة</span>
+        <Calculator size={17} className="text-[#FDD21E] md:hidden" />
       </div>
 
       <div className="p-4 sm:p-5">
@@ -138,14 +113,14 @@ export default function BookingSummary({
         <div className="flex items-start justify-between gap-3 border-b border-[#E5EAF2] pb-3.5">
           <div className="text-right">
             <p className="text-[13px] font-bold text-[#1E293B]">
-              إجمالي الصناديق المختارة
-            </p>
-            <p className="mt-1 text-[11px] font-medium text-[#0017B2]">
-              ({totalBoxes} صندوق)
+              إجمالي الصناديق المختارة{" "}
+              <span className="font-semibold text-[#64748B]">
+                ({totalBoxes} صندوق)
+              </span>
             </p>
           </div>
 
-          <span className="shrink-0 text-[15px] font-bold text-[#1E293B]">
+          <span className="shrink-0 text-[15px] font-extrabold text-[#0F172A]">
             {formatPrice(boxesPrice)}
           </span>
         </div>
@@ -192,12 +167,12 @@ export default function BookingSummary({
             التأمين الشامل وتتبع QR
           </span>
 
-          <span className="rounded-[4px] border border-[#22A06B] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#22A06B]">
+          <span className="rounded-[6px] border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
             مشمول مجاناً
           </span>
         </div>
 
-        {/* الإجمالي النهائي: العنوان يمين والسعر يسار */}
+        {/* الإجمالي النهائي */}
         <div className="border-t border-[#E5EAF2] pt-4">
           <div className="flex items-center justify-between gap-3">
             <div className="text-right">
@@ -212,12 +187,12 @@ export default function BookingSummary({
                   />
                 )}
               </div>
-              <p className="mt-0.5 text-[11px] font-normal text-[#0017B2]">
+              <p className="mt-0.5 text-[11px] font-normal text-[#64748B]">
                 (شامل الضريبة)
               </p>
             </div>
 
-            <span className="shrink-0 text-[22px] sm:text-[24px] font-extrabold leading-8 text-[#0017B2]">
+            <span className="shrink-0 text-[20px] sm:text-[24px] font-black leading-8 text-[#0017B2]">
               {formatPrice(finalTotal)}
             </span>
           </div>
@@ -230,17 +205,17 @@ export default function BookingSummary({
           className="
             mt-5
             flex
-            h-[52px]
+            h-[50px]
             w-full
             items-center
             justify-center
             gap-2
-            rounded-[8px]
-            bg-[#FDD21E]
+            rounded-[12px]
+            !bg-[#FDD21E]
             px-4
             text-[14px]
-            font-bold
-            text-[#1E293B]
+            font-extrabold
+            !text-[#172033]
             transition
             hover:brightness-95
           "
@@ -251,17 +226,17 @@ export default function BookingSummary({
 
         {/* مزايا الخدمة السفلية */}
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-          <div className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#E5EAF2] bg-white px-2 py-2.5 text-center">
-            <RefreshCw size={13} className="shrink-0 text-[#22A06B]" />
-            <span className="text-[10px] sm:text-[11px] font-semibold text-[#334155]">
-              100% بدون كرتون مهدر
+          <div className="flex items-center justify-center gap-1.5 rounded-[10px] border border-[#E5EAF2] bg-[#F8FAFC] px-2 py-2.5 text-center">
+            <ShieldCheck size={14} className="shrink-0 text-[#22A06B]" />
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#334155]">
+              ضمان سلامة المنقولات
             </span>
           </div>
 
-          <div className="flex items-center justify-center gap-1.5 rounded-[8px] border border-[#E5EAF2] bg-white px-2 py-2.5 text-center">
-            <ShieldCheck size={13} className="shrink-0 text-[#22A06B]" />
-            <span className="text-[10px] sm:text-[11px] font-semibold text-[#334155]">
-              ضمان سلامة المنقولات
+          <div className="flex items-center justify-center gap-1.5 rounded-[10px] border border-[#E5EAF2] bg-[#F8FAFC] px-2 py-2.5 text-center">
+            <RefreshCw size={13} className="shrink-0 text-[#22A06B]" />
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#334155]">
+              100% بدون كرتون مهدر
             </span>
           </div>
         </div>
