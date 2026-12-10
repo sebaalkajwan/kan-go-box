@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { ChevronDown, LogOut, Menu, User, X } from "lucide-react";
+import { ChevronDown, LogOut, User, X } from "lucide-react";
 import { NAV_LINKS } from "../../constants/navLinks";
 import useAuth from "../../hooks/useAuth";
 import Button from "../Button/Button";
@@ -31,8 +31,9 @@ export default function Header() {
     setAccountMenuOpen(false);
     setMobileMenuOpen(false);
     await logout();
-    navigate("/register", { replace: true });
+    navigate("/login", { replace: true });
   };
+
   const [animateLogo, setAnimateLogo] = useState(false);
   const wasAuthenticated = useRef(isAuthenticated);
 
@@ -51,16 +52,18 @@ export default function Header() {
 
     wasAuthenticated.current = isAuthenticated;
   }, [isAuthenticated]);
+
   return (
     <header
       dir="rtl"
-      className="fixed top-0 inset-x-0 z-50 w-full bg-white border-b border-surface font-sans shadow-[0_1px_2px_0_rgba(0,0,0,0.04)]"
+      className="fixed top-0 inset-x-0 z-50 w-full bg-white border-b border-[#F1F5F9] font-sans shadow-[0_1px_2px_0_rgba(0,0,0,0.03)]"
     >
-      <div className="max-w-[1440px] mx-auto min-h-[64px] md:min-h-[80px] px-4 md:px-8 lg:px-10 xl:px-[120px] py-3 md:py-[10px] flex items-center">
-        <div className="w-full max-w-[1233px] min-h-[40px] md:min-h-[64px] mx-auto flex items-center justify-between gap-[12px] xl:gap-[16px]">
+      <div className="max-w-[1440px] mx-auto min-h-[82px] md:min-h-[88px] px-1.5 sm:px-4 md:px-6 lg:px-10 xl:px-[120px] py-2 md:py-[10px] flex items-center">
+        <div className="w-full max-w-[1233px] min-h-[64px] mx-auto flex items-center justify-between gap-2 xl:gap-[16px]">
+          {/* اللوغو في أقصى اليمين وبحجم كبير على الموبايل والديسكتوب */}
           <Link
             to="/"
-            className="h-[50px] md:h-[64px] flex items-center shrink-0"
+            className="h-[64px] flex items-center justify-start shrink-0 overflow-visible"
             onClick={() => {
               setMobileMenuOpen(false);
               setAccountMenuOpen(false);
@@ -69,20 +72,20 @@ export default function Header() {
             <img
               src={logo}
               alt="Kan Go Box"
-              className={`w-[105px] md:w-[150px] h-auto object-contain ${
+              className={`w-[200px] sm:w-[225px] md:w-[215px] lg:w-[235px] h-[56px] sm:h-[60px] md:h-[64px] object-contain object-right scale-[2.2] sm:scale-[2.4] md:scale-[2.1] lg:scale-[2.3] origin-right ${
                 animateLogo ? "logo-login-animation" : ""
               }`}
             />
           </Link>
 
+          {/* روابط الديسكتوب */}
           <nav
             className="
-  hidden md:flex items-center
-  h-[40px]
-  gap-1 lg:gap-2 xl:gap-3
-"
+              hidden md:flex items-center
+              h-[40px]
+              gap-1 lg:gap-2 xl:gap-3
+            "
           >
-            {" "}
             {NAV_LINKS.map((link) => (
               <NavLink
                 key={link.id}
@@ -101,6 +104,7 @@ export default function Header() {
             ))}
           </nav>
 
+          {/* حساب المستخدم في الديسكتوب */}
           {isAuthenticated ? (
             <div ref={menuRef} className="hidden md:block relative shrink-0">
               <button
@@ -110,7 +114,6 @@ export default function Header() {
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
               >
-                {/* الأيقونة على اليمين في RTL */}
                 <span className="w-[34px] h-[34px] rounded-full bg-[#0017B2] border-2 border-[#FDD21E] text-white text-sm font-bold inline-flex items-center justify-center shrink-0">
                   {initial}
                 </span>
@@ -161,23 +164,49 @@ export default function Header() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="md:hidden w-[40px] h-[40px] rounded-[12px] bg-surface border border-[#E2E6F0] text-primary hover:bg-surface/80 inline-flex items-center justify-center shrink-0"
-            aria-label="فتح القائمة"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
-          </button>
+          {/* جهة اليسار في الموبايل: أيقونة البروفايل عند تسجيل الدخول، أو أزرار الدخول/إنشاء الحساب عند الخروج */}
+          {isAuthenticated ? (
+            <Link
+              to="/profile"
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden w-[44px] h-[44px] inline-flex items-center justify-center text-[#06188E] hover:opacity-80 transition-opacity shrink-0"
+              aria-label="الملف الشخصي"
+            >
+              <User className="w-[30px] h-[30px]" strokeWidth={2.1} />
+            </Link>
+          ) : (
+            <div className="flex md:hidden items-center gap-2 shrink-0">
+              <Link
+                to="/login"
+                className="h-[34px] px-3 rounded-[8px] bg-[#FDD21E] hover:bg-[#F5C900] text-white text-[11px] font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors"
+              >
+                تسجيل دخول
+              </Link>
+              <Link
+                to="/register"
+                className="h-[34px] px-3 rounded-[8px] bg-[#06188E] hover:bg-[#041270] text-white text-[11px] font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors"
+              >
+                إنشاء حساب
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-t border-surface px-4 py-4 space-y-3 shadow-md max-h-[calc(100vh-74px)] overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold text-[#06188E]">القائمة</span>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1 text-gray-500"
+              aria-label="إغلاق القائمة"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
           <nav className="flex flex-col gap-2">
             {NAV_LINKS.map((link) => (
               <NavLink

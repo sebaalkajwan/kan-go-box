@@ -107,14 +107,17 @@ export default function Footer() {
       className="w-full bg-[#131B2E] md:bg-text-primary text-white py-8 px-4 md:px-0 md:pt-12 md:pb-6 font-sans"
     >
       <div className="app-container max-w-[1343px] flex flex-col gap-6 md:gap-10">
-        {/* تصميم الموبايل (393px) مطابق لـ Figma */}
+        {/* تصميم الموبايل مطابق لـ Figma */}
         <div className="flex flex-col gap-6 md:hidden">
-          <div className="flex flex-col items-start gap-3">
-            <Link to="/" className="inline-flex items-center">
+          <div className="flex flex-col items-start gap-4">
+            <Link
+              to="/"
+              className="inline-flex items-center py-2 overflow-visible"
+            >
               <img
                 src={logo}
                 alt="Kan Go Box"
-                className="w-[125px] h-[46px] object-contain"
+                className="w-[185px] h-[58px] object-contain object-right scale-[1.55] origin-right"
               />
             </Link>
 
@@ -182,19 +185,19 @@ export default function Footer() {
         {/* تصميم الديسكتوب */}
         <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* العمود الأيمن: الشعار، النبذة، والشارات */}
-          <div className="lg:col-span-4 flex flex-col items-start text-right gap-3">
+          <div className="lg:col-span-4 flex flex-col items-start text-right gap-4">
             <Link
               to="/"
-              className="inline-flex items-center bg-white rounded-[8px] px-3 py-1.5"
+              className="inline-flex items-center bg-white rounded-[10px] px-4 py-2 overflow-visible"
             >
               <img
                 src={logo}
                 alt="Kan Go Box"
-                className="w-[148px] h-[54px] object-contain"
+                className="w-[185px] lg:w-[205px] h-[60px] lg:h-[64px] object-contain object-right md:scale-[1.45] lg:scale-[1.55] origin-right"
               />
             </Link>
 
-            <div className="inline-flex items-center gap-1.5 text-accent text-[15px] font-bold pt-1">
+            <div className="inline-flex items-center gap-1.5 text-accent text-[15px] font-bold pt-2">
               <span className="w-4 h-4 rounded-full bg-accent text-text-primary inline-flex items-center justify-center shrink-0">
                 <Check className="w-3 h-3 stroke-[3]" />
               </span>

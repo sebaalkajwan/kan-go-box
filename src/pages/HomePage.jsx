@@ -31,51 +31,47 @@ export default function HomePage() {
     if (Math.abs(deltaX) < 50) return;
     if (Math.abs(deltaX) < Math.abs(deltaY)) return;
 
-    // السحب لليسار: الانتقال للشاشة التالية
+    // في RTL: السحب لليسار (deltaX > 0) ينقل للشاشة التالية، والسحب لليمين (deltaX < 0) يعود للسابقة
     if (deltaX > 0) {
       setActiveSlide((current) => Math.min(current + 1, SLIDES.length - 1));
-    }
-    // السحب لليمين: العودة للشاشة السابقة
-    else {
+    } else {
       setActiveSlide((current) => Math.max(current - 1, 0));
     }
   };
 
   return (
-    <div className="w-full bg-white font-sans" dir="rtl">
+    <div className="w-full bg-white font-sans pb-16 md:pb-0" dir="rtl">
       {/* Mobile Carousel + Desktop Normal Layout */}
       <div
-        dir="ltr"
         className="w-full overflow-hidden touch-pan-y md:overflow-visible"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         <div
           className="
-            flex flex-row-reverse items-start
+            flex flex-row items-start
             w-[300%]
             transition-transform duration-500 ease-in-out
             md:!w-full md:!flex-col md:!transform-none md:!transition-none
           "
           style={{
-            transform: `translate3d(-${activeSlide * 33.333333}%, 0, 0)`,
+            transform: `translate3d(${activeSlide * 33.333333}%, 0, 0)`,
           }}
         >
-          {/* 1. أقصى اليمين (البداية): Hero + لماذا يختارنا العملاء */}
-          <div dir="rtl" className="w-1/3 shrink-0 md:!w-full">
-            <HowItWorksSection />
+          {/* 1. الصفحة الأولى: Hero + لماذا يختارنا العملاء */}
+          <div className="w-1/3 shrink-0 md:!w-full">
+            <HeroSection />
+            <WhyChooseSection />
           </div>
 
-          {/* 2. المنتصف: هل تخطط لنقلة قريباً؟ */}
-          <div dir="rtl" className="w-1/3 shrink-0 md:!w-full">
+          {/* 2. الصفحة الثانية: هل تخطط لنقلة قريباً؟ */}
+          <div className="w-1/3 shrink-0 md:!w-full">
             <QuoteFormSection />
           </div>
 
-          {/* 3. أقصى اليسار (النهاية): كيف نعمل */}
-          <div dir="rtl" className="w-1/3 shrink-0 md:!w-full">
-
-                        <HeroSection />
-            <WhyChooseSection />
+          {/* 3. الصفحة الثالثة: كيف نعمل */}
+          <div className="w-1/3 shrink-0 md:!w-full">
+            <HowItWorksSection />
           </div>
         </div>
       </div>
@@ -100,7 +96,8 @@ export default function HomePage() {
           />
         ))}
       </div>
-       <MobileBottomNav />
+
+      <MobileBottomNav />
     </div>
   );
 }
