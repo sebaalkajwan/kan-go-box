@@ -51,7 +51,7 @@ export default function MobileSplashScreen({
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex md:hidden flex-col justify-between bg-[#F4F6FA] font-[Cairo,sans-serif] overflow-hidden select-none"
+      className="fixed inset-0 z-[9999] flex md:hidden flex-col justify-between bg-[#F4F6FA] font-[Cairo,sans-serif] overflow-hidden select-none"
     >
       {/* الجزء العلوي */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 pt-4 pb-2 text-center">

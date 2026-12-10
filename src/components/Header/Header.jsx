@@ -72,7 +72,7 @@ export default function Header() {
             <img
               src={logo}
               alt="Kan Go Box"
-              className={`w-[200px] sm:w-[225px] md:w-[180px] lg:w-[200px] h-[56px] sm:h-[60px] md:h-[58px] object-contain object-right scale-[2.2] sm:scale-[2.4] md:scale-[1.75] lg:scale-[1.9] origin-right ${
+              className={`w-[200px] sm:w-[225px] md:w-[180px] lg:w-[200px] h-[56px] sm:h-[60px] md:h-[58px] object-contain object-right scale-[2.2] sm:scale-[2.4] md:scale-[1.75] lg:scale-[1.9] origin-right pointer-events-none select-none ${
                 animateLogo ? "logo-login-animation" : ""
               }`}
             />
@@ -107,7 +107,7 @@ export default function Header() {
 
           {/* حساب المستخدم في الديسكتوب */}
           {isAuthenticated ? (
-            <div ref={menuRef} className="hidden md:block relative shrink-0">
+            <div ref={menuRef} className="hidden md:block relative z-20 shrink-0">
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((prev) => !prev)}
@@ -155,7 +155,7 @@ export default function Header() {
               )}
             </div>
           ) : (
-            <div className="hidden md:flex items-center h-[44px] gap-[8px] lg:gap-[12px] shrink-0">
+            <div className="hidden md:flex items-center h-[44px] gap-[8px] lg:gap-[12px] relative z-20 shrink-0">
               <Button to="/login" variant="accent">
                 تسجيل دخول
               </Button>
@@ -170,13 +170,13 @@ export default function Header() {
             <Link
               to="/profile"
               onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden w-[44px] h-[44px] inline-flex items-center justify-center text-[#06188E] hover:opacity-80 transition-opacity shrink-0"
+              className="relative z-20 md:hidden w-[44px] h-[44px] inline-flex items-center justify-center text-[#06188E] hover:opacity-80 active:scale-95 transition touch-manipulation shrink-0"
               aria-label="الملف الشخصي"
             >
-              <User className="w-[30px] h-[30px]" strokeWidth={2.1} />
+              <User className="w-[30px] h-[30px] pointer-events-none" strokeWidth={2.1} />
             </Link>
           ) : (
-            <div className="flex md:hidden items-center gap-2 shrink-0">
+            <div className="relative z-20 flex md:hidden items-center gap-2 shrink-0">
               <Link
                 to="/login"
                 className="h-[34px] px-3 rounded-[8px] bg-[#FDD21E] hover:bg-[#F5C900] text-white text-[11px] font-bold inline-flex items-center justify-center whitespace-nowrap transition-colors"
