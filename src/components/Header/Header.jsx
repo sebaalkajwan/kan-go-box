@@ -63,7 +63,7 @@ export default function Header() {
           {/* اللوغو في أقصى اليمين وبحجم كبير على الموبايل والديسكتوب */}
           <Link
             to="/"
-            className="h-[64px] flex items-center justify-start shrink-0 overflow-visible"
+            className="relative z-10 h-[64px] flex items-center justify-start shrink-0 overflow-visible"
             onClick={() => {
               setMobileMenuOpen(false);
               setAccountMenuOpen(false);
@@ -72,7 +72,7 @@ export default function Header() {
             <img
               src={logo}
               alt="Kan Go Box"
-              className={`w-[200px] sm:w-[225px] md:w-[215px] lg:w-[235px] h-[56px] sm:h-[60px] md:h-[64px] object-contain object-right scale-[2.2] sm:scale-[2.4] md:scale-[2.1] lg:scale-[2.3] origin-right ${
+              className={`w-[200px] sm:w-[225px] md:w-[180px] lg:w-[200px] h-[56px] sm:h-[60px] md:h-[58px] object-contain object-right scale-[2.2] sm:scale-[2.4] md:scale-[1.75] lg:scale-[1.9] origin-right ${
                 animateLogo ? "logo-login-animation" : ""
               }`}
             />
@@ -81,6 +81,7 @@ export default function Header() {
           {/* روابط الديسكتوب */}
           <nav
             className="
+              relative z-20
               hidden md:flex items-center
               h-[40px]
               gap-1 lg:gap-2 xl:gap-3
